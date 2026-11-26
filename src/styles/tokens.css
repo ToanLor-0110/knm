@@ -1,0 +1,76 @@
+:root {
+  /* Layer 1: Neutral Foundation (derived from logo slate & bright eco-tech canvas) */
+  --bg: #f6f8f7;
+  --surface: #e9efec;
+  --surface-alt: #dde6e2;
+  --paper: #ffffff;
+  --ink: #17232e;
+  --muted: #465768;
+
+  /* Layer 2: Functional Brand Accent & 3-Compartment Product Palette */
+  --accent: #147b43;
+  --accent-hover: #0e5d32;
+  --accent-ink: #ffffff;
+  --accent-soft: #e4f3ea;
+  --accent-track: #bde2cd;
+  --accent-deep: #0a4223;
+
+  --bin-organic: #147b43;
+  --bin-organic-soft: #e4f3ea;
+  --bin-organic-ink: #ffffff;
+  --bin-organic-deep: #0b4525;
+
+  --bin-recycle: #1368ba;
+  --bin-recycle-soft: #e6f0fb;
+  --bin-recycle-ink: #ffffff;
+  --bin-recycle-deep: #0b3c6c;
+
+  --bin-residual: #394450;
+  --bin-residual-soft: #ebeff3;
+  --bin-residual-ink: #ffffff;
+  --bin-residual-deep: #1e252d;
+
+  /* Layer 3: Semantic & UI Fragment Tokens */
+  --positive: #147b43;
+  --warning: #9a5508;
+  --negative: #be2a2a;
+  --info: #1368ba;
+
+  --ui-border: #d5dfda;
+  --ui-control: #c0cdc7;
+  --ui-pill-pos-bg: #dcf4e6;
+  --ui-pill-pos-ink: #0c4b29;
+  --ui-pill-warn-bg: #fdf1dc;
+  --ui-pill-warn-ink: #7a4105;
+  --ui-pill-neg-bg: #fce6e6;
+  --ui-pill-neg-ink: #841919;
+  --ui-pill-info-bg: #e2effc;
+  --ui-pill-info-ink: #0c4176;
+
+  /* Type Scale (5 distinct steps per design-taste-frontend) */
+  --font-display: 'Bricolage Grotesque', 'Helvetica Neue', Arial, sans-serif;
+  --font-text: 'Bricolage Grotesque', 'Helvetica Neue', Arial, sans-serif;
+
+  --step-small: 0.875rem;
+  --step-body: 1.0625rem;
+  --step-lead: clamp(1.125rem, 1rem + 0.45vw, 1.375rem);
+  --step-head: clamp(2rem, 1.4rem + 2.2vw, 3.25rem);
+  --step-display: clamp(2.625rem, 1.3rem + 4.4vw, 5.25rem);
+
+  /* Spacing & Frame */
+  --margin: clamp(1rem, 1.6vw, 1.5rem);
+  --gutter: 0.5rem;
+  --section-gap: clamp(4.5rem, 8vw, 7.5rem);
+
+  /* Motion Tokens */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.76, 0, 0.24, 1);
+  --ease-soft: cubic-bezier(0.33, 1, 0.68, 1);
+  --t-press: 140ms;
+  --t-hover: 180ms;
+  --t-ui: 260ms;
+  --t-reveal: 760ms;
+  --stagger-line: 90ms;
+  --stagger-item: 70ms;
+}

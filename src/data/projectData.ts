@@ -1,0 +1,685 @@
+export type BinCategory = 'organic' | 'recycle' | 'residual' | 'reject';
+
+export interface MemberRoleTimeline {
+  phase: string;
+  period: string;
+  tasks: string;
+}
+
+export interface TeamMember {
+  id: string;
+  mssv: string;
+  name: string;
+  shortName: string;
+  email: string;
+  roleTitle: string;
+  isLeader?: boolean;
+  /** Replace null with './assets/ten-thanh-vien.jpg' when individual portraits are ready */
+  avatarUrl: string | null;
+  tileBg: string;
+  tileInk: string;
+  badgeSoft: string;
+  badgeInk: string;
+  bio: string;
+  strengths: string[];
+  timelineTasks: MemberRoleTimeline[];
+  meetingHighlights: string[];
+}
+
+export interface GanttTask {
+  id: string;
+  phase: string;
+  taskName: string;
+  assignees: string;
+  startDate: string;
+  endDate: string;
+  durationDays: number;
+  completionPct: number;
+}
+
+export interface MeetingMinute {
+  id: string;
+  label: string;
+  date: string;
+  timeRange: string;
+  location: string;
+  goals: string[];
+  photoUrl: string;
+  photoAlt: string;
+  pdfUrl: string;
+  pdfName: string;
+  summary: string;
+  workItems: {
+    member: string;
+    task: string;
+    window: string;
+    score?: string;
+    outcome: string;
+  }[];
+}
+
+export interface WasteSampleItem {
+  id: string;
+  name: string;
+  materialNote: string;
+  category: BinCategory;
+  binLabel: string;
+  confidence: number;
+  points: number;
+  voiceGuidance: string;
+  reminder: string;
+  fillIncrement: number;
+}
+
+export const SITE_CONFIG = {
+  university: 'Trường Đại học Khoa học Tự nhiên, ĐHQG-HCM',
+  faculty: 'Khoa Công nghệ Thông tin (fit@hcmus)',
+  course: 'Kỹ năng mềm',
+  classCode: '26C01',
+  semester: 'HK1-2627',
+  instructor: 'Cô Đặng Hoài Thương',
+  groupCode: 'Nhóm 06',
+  groupName: 'ba sáu sáu bảy',
+  shortMark: '3667',
+  projectTitle: 'Thùng Rác AI Phân Loại Thông Minh',
+  projectWindow: '15/10/2026 – 03/12/2026',
+  totalDays: 50,
+  location: 'Khu tự học cơ sở Nguyễn Văn Cừ, Q.5, TP.HCM',
+  /** Slot links to be updated by the team once published */
+  youtubeVideoUrl: '',
+  googleDriveUrl: '',
+  logoUrl: './assets/logo.png',
+  productPhotoUrl: './assets/product.jpg',
+  usagePhotoUrl: './assets/usage.png',
+  posterUrl: './assets/poster.png',
+  reportPdfUrl: './docs/cuon-bao-cao-y-tuong.pdf',
+};
+
+export const WASTE_STATISTICS = [
+  {
+    figure: '72.341',
+    unit: 'tấn/ngày',
+    label: 'Lượng chất thải rắn sinh hoạt phát sinh mỗi ngày trên cả nước (năm 2025)',
+    detail: 'Khu vực đô thị chiếm khoảng 54% và khu vực nông thôn chiếm khoảng 46%.',
+    source: 'Cục Môi trường, Bộ Nông nghiệp và Môi trường',
+    bgVar: 'var(--bin-organic)',
+    inkVar: 'var(--bin-organic-ink)',
+  },
+  {
+    figure: '60%',
+    unit: 'chôn lấp',
+    label: 'Tỷ lệ rác thải sinh hoạt vẫn đang xử lý bằng hình thức chôn lấp',
+    detail: 'Đốt rác phát điện mới đạt khoảng 15%, phần lớn rác phân loại chưa đồng bộ đầu ra.',
+    source: 'Báo Tuổi Trẻ (số liệu cuối năm 2025)',
+    bgVar: 'var(--bin-recycle)',
+    inkVar: 'var(--bin-recycle-ink)',
+  },
+  {
+    figure: '3',
+    unit: 'ngăn AI',
+    label: 'Cấu trúc phân tách rõ ràng: Hữu cơ, Tái chế được tiếp nhận, Rác còn lại',
+    detail: 'Thay thế mô hình ngăn chồng lấn bằng định hướng trực quan kèm mã QR khuyến khích.',
+    source: 'Phân tích nguyên mẫu Nhóm 06',
+    bgVar: 'var(--ink)',
+    inkVar: 'var(--paper)',
+  },
+];
+
+export const BIN_COMPARTMENTS = [
+  {
+    id: 'organic' as const,
+    name: 'Hữu cơ',
+    subtitle: 'Rác thực phẩm & phân hủy sinh học',
+    colorVar: 'var(--bin-organic)',
+    softVar: 'var(--bin-organic-soft)',
+    deepVar: 'var(--bin-organic-deep)',
+    inkVar: 'var(--bin-organic-ink)',
+    examples: 'Vỏ trái cây, cơm thừa, bã trà/cà phê, lá cây rụng trong khuôn viên trường.',
+    aiRule: 'Ưu tiên hướng dẫn tách khỏi bao bì nhựa trước khi bỏ để không làm nhiễm bẩn luồng ủ phân hữu cơ.',
+  },
+  {
+    id: 'recycle' as const,
+    name: 'Tái chế',
+    subtitle: 'Vật liệu được đơn vị thu gom tiếp nhận',
+    colorVar: 'var(--bin-recycle)',
+    softVar: 'var(--bin-recycle-soft)',
+    deepVar: 'var(--bin-recycle-deep)',
+    inkVar: 'var(--bin-recycle-ink)',
+    examples: 'Chai nhựa PET rỗng sạch, lon nhôm nước giải khát, giấy vở và thùng carton khô.',
+    aiRule: 'AI nhận diện vật thể, đối chiếu danh mục tiếp nhận tại địa điểm và nhắc đổ hết chất lỏng còn sót.',
+  },
+  {
+    id: 'residual' as const,
+    name: 'Rác còn lại',
+    subtitle: 'Chất thải hỗn hợp không tái chế được',
+    colorVar: 'var(--bin-residual)',
+    softVar: 'var(--bin-residual-soft)',
+    deepVar: 'var(--bin-residual-deep)',
+    inkVar: 'var(--bin-residual-ink)',
+    examples: 'Hộp xốp dính dầu mỡ, vỏ bánh ghép màng nhôm, túi nilon bẩn, khăn giấy đã sử dụng.',
+    aiRule: 'Chỉ tiếp nhận từng món rác nhỏ; không nhận túi rác đen buộc kín hoặc rác nguy hại sắc nhọn.',
+  },
+];
+
+export const TEAM_MEMBERS: TeamMember[] = [
+  {
+    id: 'do-thi-nam-phuong',
+    mssv: '26127377',
+    name: 'Đỗ Thị Nam Phương',
+    shortName: 'Nam Phương',
+    email: 'dtnphuong2639@clc.fitus.edu.vn',
+    roleTitle: 'Nhóm trưởng · Ý tưởng & Kịch bản',
+    isLeader: true,
+    avatarUrl: null,
+    tileBg: '#147b43',
+    tileInk: '#ffffff',
+    badgeSoft: '#e4f3ea',
+    badgeInk: '#0b4525',
+    bio: 'Điều phối tiến độ chung của Nhóm 06 qua 5 giai đoạn, trực tiếp phác thảo sơ đồ tư duy gốc, xây dựng phương án thu gom xử lý rác sau phân loại và biên soạn kịch bản quay phim thực tế.',
+    strengths: [
+      'Điều phối cuộc họp tuần & theo dõi tiến độ',
+      'Phác thảo minh họa & thiết kế poster',
+      'Kịch bản sản xuất video & tổng kết đánh giá',
+    ],
+    timelineTasks: [
+      {
+        phase: 'Lên ý tưởng & Khảo sát',
+        period: '15/10 – 30/10',
+        tasks: 'Phác họa, đồ nét, vẽ mindmap; quay video khảo sát; dẫn dắt người nghe và thuyết trình phần thực trạng.',
+      },
+      {
+        phase: 'Báo cáo tiến độ & Cải tiến',
+        period: '09/11 – 12/11',
+        tasks: 'Xác định phương án thu gom và xử lý rác sau phân loại nhằm giải quyết điểm nghẽn đầu ra.',
+      },
+      {
+        phase: 'Chế tạo & Sản xuất Video',
+        period: '13/11 – 30/11',
+        tasks: 'Mua thiết bị mô hình, làm poster, viết kịch bản phân cảnh, chuẩn bị bối cảnh, phân vai và thu âm.',
+      },
+      {
+        phase: 'Báo cáo & Slide cuối kỳ',
+        period: '13/11 – 03/12',
+        tasks: 'Trình bày sản phẩm, đánh giá kết quả thực hiện từng thành viên và hoàn thiện slide công việc nhóm.',
+      },
+    ],
+    meetingHighlights: [
+      'Biên bản lần 2 (24/10): Dẫn dắt bài thuyết trình, làm rõ tính minh bạch của dự án (Đánh giá: 23,75%).',
+      'Biên bản lần 3 (01/11): Đề xuất phương án xử lý đầu ra tách luồng rõ ràng cho từng ngăn chứa.',
+    ],
+  },
+  {
+    id: 'vu-minh-tuan',
+    mssv: '26127493',
+    name: 'Vũ Minh Tuấn',
+    shortName: 'Minh Tuấn',
+    email: 'vmtuan2622@clc.fitus.edu.vn',
+    roleTitle: 'Kỹ thuật AI Thị giác & Website',
+    avatarUrl: null,
+    tileBg: '#1368ba',
+    tileInk: '#ffffff',
+    badgeSoft: '#e6f0fb',
+    badgeInk: '#0b3c6c',
+    bio: 'Chịu trách nhiệm nghiên cứu mô hình thị giác máy tính nhận diện phân loại rác, kiến trúc giao tiếp giữa bộ xử lý AI và vi điều khiển, đồng thời đồng thiết kế website quản lý nhóm.',
+    strengths: [
+      'Computer Vision nhận diện mẫu rác phổ biến',
+      'Thiết kế cấu trúc & lập trình website nhóm',
+      'Chế tạo prototype & trình bày vận hành kỹ thuật',
+    ],
+    timelineTasks: [
+      {
+        phase: 'Lên ý tưởng & Khảo sát',
+        period: '15/10 – 30/10',
+        tasks: 'Mua vật tư vẽ mindmap, soạn nội dung tổng quan và thuyết trình phần cấu tạo, nguyên lý vận hành thùng rác AI.',
+      },
+      {
+        phase: 'Báo cáo tiến độ & Cải tiến',
+        period: '09/11 – 12/11',
+        tasks: 'Nghiên cứu cải tiến mô hình nhận diện phân loại rác, bổ sung nguyên tắc từ chối dự đoán khi thiếu độ tin cậy.',
+      },
+      {
+        phase: 'Chế tạo & Sản xuất Video',
+        period: '13/11 – 30/11',
+        tasks: 'Thiết kế website nhóm, lắp ráp prototype, tham gia làm poster, quay thực tế và thu âm thuyết minh.',
+      },
+      {
+        phase: 'Báo cáo & Slide cuối kỳ',
+        period: '13/11 – 03/12',
+        tasks: 'Soạn trang bìa, bìa lót, lời cảm ơn, bảng kế hoạch thực hiện; hoàn thiện slide tóm tắt và slide sản phẩm.',
+      },
+    ],
+    meetingHighlights: [
+      'Biên bản lần 2 (24/10): Trình bày mạch lạc cấu trúc và nguyên lý vận hành thùng rác AI (Đánh giá: 23,75%).',
+      'Biên bản lần 3 (01/11): Chốt lộ trình kiểm thử 6–10 loại rác phổ biến và tiêu chí từ chối dự đoán.',
+    ],
+  },
+  {
+    id: 'phan-gia-toan',
+    mssv: '26127469',
+    name: 'Phan Gia Toàn',
+    shortName: 'Gia Toàn',
+    email: 'pgtoan2625@clc.fitus.edu.vn',
+    roleTitle: 'Phần cứng, Dự phòng & Dựng Video',
+    avatarUrl: null,
+    tileBg: '#17232e',
+    tileInk: '#ffffff',
+    badgeSoft: '#ebeff3',
+    badgeInk: '#17232e',
+    bio: 'Đảm nhiệm xây dựng phương án dự phòng sự cố phần cứng/môi trường ngoài trời, đồng thiết kế website, tham gia lắp ráp nguyên mẫu vật lý và trực tiếp hậu kỳ video giới thiệu sản phẩm.',
+    strengths: [
+      'Xây dựng phương án dự phòng sự cố kỹ thuật',
+      'Thiết kế website & lắp ráp prototype vật lý',
+      'Biên tập, cắt ghép và hoàn thiện hậu kỳ video',
+    ],
+    timelineTasks: [
+      {
+        phase: 'Lên ý tưởng & Khảo sát',
+        period: '15/10 – 30/10',
+        tasks: 'Tô màu minh họa mindmap và thuyết trình phần 4 về tính ổn định, điều kiện thực tế khi triển khai.',
+      },
+      {
+        phase: 'Báo cáo tiến độ & Cải tiến',
+        period: '09/11 – 12/11',
+        tasks: 'Xây dựng phương án dự phòng: khi AI lỗi hoặc mất kết nối, thùng vẫn hoạt động ổn định như thùng thường.',
+      },
+      {
+        phase: 'Chế tạo & Sản xuất Video',
+        period: '13/11 – 30/11',
+        tasks: 'Thiết kế website, chế tạo prototype, làm poster, thu âm và trực tiếp dựng hoàn chỉnh video đồ án.',
+      },
+      {
+        phase: 'Báo cáo & Slide cuối kỳ',
+        period: '13/11 – 03/12',
+        tasks: 'Thiết lập mục lục tự động, danh sách các hình trong cuốn báo cáo; phụ trách slide sản phẩm và slide minh chứng.',
+      },
+    ],
+    meetingHighlights: [
+      'Biên bản lần 2 (24/10): Giải thích ngắn gọn, đúng giờ về tính ổn định và khả năng triển khai thực tế (Đánh giá: 23,75%).',
+      'Biên bản lần 3 (01/11): Đề xuất giấu bo mạch trong khoang khóa bảo vệ và thiết kế nắp mở thủ công dự phòng.',
+    ],
+  },
+  {
+    id: 'dao-nguyen-anh-khoa',
+    mssv: '26127217',
+    name: 'Đào Nguyễn Anh Khoa',
+    shortName: 'Anh Khoa',
+    email: 'dnakhoa2607@clc.fitus.edu.vn',
+    roleTitle: 'Phạm vi Ngăn chứa & Khảo sát',
+    avatarUrl: null,
+    tileBg: '#1e6e58',
+    tileInk: '#ffffff',
+    badgeSoft: '#e4f2ee',
+    badgeInk: '#0f4133',
+    bio: 'Phụ trách xác định rõ ranh giới kỹ thuật cho ngăn rác còn lại/hỗn hợp để không triệt tiêu mục tiêu phân loại, trực tiếp quay khảo sát thực tế và viết đặt vấn đề cho báo cáo tổng kết.',
+    strengths: [
+      'Phân tích phạm vi ngăn rác còn lại & ngoại lệ',
+      'Quay khảo sát thực tế & viết kịch bản phân cảnh',
+      'Thuyết trình giá trị cộng đồng & tổng kết',
+    ],
+    timelineTasks: [
+      {
+        phase: 'Lên ý tưởng & Khảo sát',
+        period: '15/10 – 30/10',
+        tasks: 'Soạn nội dung mindmap, quay video khảo sát cộng đồng; thuyết trình phần 5 nhấn mạnh giá trị giáo dục.',
+      },
+      {
+        phase: 'Báo cáo tiến độ & Cải tiến',
+        period: '09/11 – 12/11',
+        tasks: 'Xác định phạm vi và chức năng ngăn rác còn lại, loại bỏ túi rác đen lớn khỏi khoang nhận diện AI.',
+      },
+      {
+        phase: 'Chế tạo & Sản xuất Video',
+        period: '13/11 – 30/11',
+        tasks: 'Chế tạo prototype, thiết kế poster, viết kịch bản phân cảnh, quay thực tế và thu âm lời thoại.',
+      },
+      {
+        phase: 'Báo cáo & Slide cuối kỳ',
+        period: '13/11 – 03/12',
+        tasks: 'Biên soạn mục Đặt vấn đề, danh sách bảng; làm slide công việc thành viên, minh chứng và slide tổng kết.',
+      },
+    ],
+    meetingHighlights: [
+      'Biên bản lần 2 (24/10): Tổng kết vấn đề ý thức phân loại rác kết hợp cơ chế tích điểm thưởng (Đánh giá: 23,75%).',
+      'Biên bản lần 3 (01/11): Chuẩn hóa danh mục tiếp nhận cho 3 ngăn để không bị chồng lấn giữa "Nhựa" và "Tái chế".',
+    ],
+  },
+  {
+    id: 'ho-gia-bao',
+    mssv: '26127038',
+    name: 'Hồ Gia Bảo',
+    shortName: 'Gia Bảo',
+    email: 'hgbao2631@clc.fitus.edu.vn',
+    roleTitle: 'Hệ thống Điểm thưởng QR & Nội dung',
+    avatarUrl: null,
+    tileBg: '#394450',
+    tileInk: '#ffffff',
+    badgeSoft: '#ebeff3',
+    badgeInk: '#242b33',
+    bio: 'Nghiên cứu hệ thống tuyên dương và tích điểm thưởng bằng mã QR nhằm thúc đẩy thói quen bỏ rác tự nguyện, tham gia chế tạo mô hình và phụ trách phần tóm tắt nội dung đề tài.',
+    strengths: [
+      'Thiết kế cơ chế tích điểm & quét mã QR 10 giây',
+      'Phân tích logic đám mây IoT & đồng bộ dữ liệu',
+      'Biên soạn kịch bản chi tiết & tóm tắt đề tài',
+    ],
+    timelineTasks: [
+      {
+        phase: 'Lên ý tưởng & Khảo sát',
+        period: '15/10 – 30/10',
+        tasks: 'Tô màu mindmap; thuyết trình phần 3 về logic vận hành phần cứng và truyền dữ liệu lên máy chủ.',
+      },
+      {
+        phase: 'Báo cáo tiến độ & Cải tiến',
+        period: '09/11 – 12/11',
+        tasks: 'Đánh giá tính cần thiết và hoàn thiện hệ thống tuyên dương, tích điểm khuyến khích người dùng tự nguyện.',
+      },
+      {
+        phase: 'Chế tạo & Sản xuất Video',
+        period: '13/11 – 30/11',
+        tasks: 'Mua thiết bị mô hình, chế tạo prototype, chốt kịch bản quay và tham gia quay thực tế.',
+      },
+      {
+        phase: 'Báo cáo & Slide cuối kỳ',
+        period: '13/11 – 03/12',
+        tasks: 'Viết kịch bản chi tiết, tóm tắt 1 trang A4 đề tài; phụ trách slide mở đầu và slide tài liệu tham khảo.',
+      },
+    ],
+    meetingHighlights: [
+      'Biên bản lần 1 (19/10): Hoàn thành tô màu mindmap đúng thời hạn và thống nhất chủ đề môi trường (Đánh giá: 20%).',
+      'Biên bản lần 3 (01/11): Rút kinh nghiệm từ lần 2, hoàn thành chuẩn hóa cơ chế màn hình QR nhận thưởng 10s.',
+    ],
+  },
+];
+
+export const PROJECT_PHASES = [
+  {
+    name: 'Lên ý tưởng & Khảo sát',
+    window: '15/10/2026 – 30/10/2026',
+    duration: '16 ngày',
+    status: 'Đã hoàn thành',
+    summary: 'Khảo sát thực trạng rác thải 72.341 tấn/ngày, vẽ sơ đồ tư duy khổ lớn tại khu tự học và thuyết trình ý tưởng Thùng Rác AI.',
+    tasks: [
+      { task: 'Mua vật tư & soạn nội dung mindmap', owner: 'Vũ Minh Tuấn, Đào Nguyễn Anh Khoa', date: '15/10 – 19/10', pct: 100 },
+      { task: 'Họp nhóm lần 1 & phác thảo, tô màu mindmap', owner: 'Đỗ Thị Nam Phương cùng cả nhóm', date: '19/10 – 21/10', pct: 100 },
+      { task: 'Quay video khảo sát ý tưởng & họp lần 2', owner: 'Anh Khoa, Nam Phương & cả nhóm', date: '21/10 – 24/10', pct: 100 },
+      { task: 'Thuyết trình mindmap trước lớp 26C01', owner: 'Cả nhóm 06', date: '30/10', pct: 100 },
+    ],
+  },
+  {
+    name: 'Báo cáo tiến độ & Cải tiến sản phẩm',
+    window: '09/11/2026 – 12/11/2026',
+    duration: '4 ngày',
+    status: 'Đã hoàn thành',
+    summary: 'Họp lần 3 tinh chỉnh 3 ngăn tách biệt (loại bỏ chồng lấn Nhựa–Tái chế), bổ sung phương án dự phòng kỹ thuật và quy trình thu gom sau phân loại.',
+    tasks: [
+      { task: 'Hoàn thiện AI nhận diện & nguyên tắc từ chối đoán bừa', owner: 'Vũ Minh Tuấn', date: '09/11 – 12/11', pct: 100 },
+      { task: 'Xác định phạm vi ngăn hỗn hợp / rác còn lại', owner: 'Đào Nguyễn Anh Khoa', date: '09/11 – 12/11', pct: 100 },
+      { task: 'Phương án thu gom & xử lý rác sau phân loại', owner: 'Đỗ Thị Nam Phương', date: '09/11 – 12/11', pct: 100 },
+      { task: 'Phương án dự phòng sự cố & hệ thống QR thưởng', owner: 'Phan Gia Toàn, Hồ Gia Bảo', date: '09/11 – 12/11', pct: 100 },
+    ],
+  },
+  {
+    name: 'Chế tạo sản phẩm & Sản xuất Video',
+    window: '13/11/2026 – 30/11/2026',
+    duration: '18 ngày',
+    status: 'Đang triển khai',
+    summary: 'Lắp ráp nguyên mẫu thùng rác 3 ngăn tích hợp camera AI + màn hình QR, thiết kế poster, phát triển website quản lý nhóm và quay dựng phim ngắn.',
+    tasks: [
+      { task: 'Thiết kế & hoàn thiện Poster sản phẩm', owner: 'Nam Phương, Minh Tuấn, Gia Toàn, Anh Khoa', date: '13/11 – 24/11', pct: 100 },
+      { task: 'Thiết kế & lập trình Website Nhóm 06', owner: 'Phan Gia Toàn, Vũ Minh Tuấn', date: '16/11 – 26/11', pct: 85 },
+      { task: 'Chế tạo mô hình prototype Thùng Rác AI', owner: 'Gia Toàn, Minh Tuấn, Anh Khoa, Gia Bảo', date: '17/11 – 25/11', pct: 80 },
+      { task: 'Viết kịch bản, quay thực tế, thu âm & dựng video', owner: 'Cả nhóm (dựng hậu kỳ: Phan Gia Toàn)', date: '21/11 – 30/11', pct: 55 },
+    ],
+  },
+  {
+    name: 'Biên soạn Cuốn báo cáo',
+    window: '13/11/2026 – 03/12/2026',
+    duration: '21 ngày',
+    status: 'Đang triển khai',
+    summary: 'Hoàn thiện báo cáo tổng kết chuẩn khoa CNTT gồm tóm tắt 1 trang A4, đặt vấn đề, kịch bản chi tiết, sản phẩm minh chứng và phụ lục biên bản.',
+    tasks: [
+      { task: 'Trang bìa, bìa lót, lời cảm ơn & kế hoạch thực hiện', owner: 'Vũ Minh Tuấn', date: '13/11 – 20/11', pct: 100 },
+      { task: 'Đặt vấn đề, danh sách bảng & mục lục tự động', owner: 'Anh Khoa, Gia Toàn', date: '13/11 – 20/11', pct: 80 },
+      { task: 'Kịch bản chi tiết & tóm tắt nội dung đề tài', owner: 'Hồ Gia Bảo', date: '13/11 – 20/11', pct: 75 },
+      { task: 'Trình bày sản phẩm & đánh giá thành viên', owner: 'Đỗ Thị Nam Phương', date: '30/11 – 03/12', pct: 40 },
+    ],
+  },
+  {
+    name: 'Làm slide & Đánh giá cuối kỳ',
+    window: '01/12/2026 – 03/12/2026',
+    duration: '3 ngày',
+    status: 'Sắp tới',
+    summary: 'Thiết kế bộ slide tổng kết đồ án, tổng hợp minh chứng thực hiện của từng thành viên và họp đánh giá đóng góp cuối kỳ.',
+    tasks: [
+      { task: 'Slide mở đầu, tóm tắt, sản phẩm & tài liệu tham khảo', owner: 'Gia Bảo, Minh Tuấn, Gia Toàn', date: '01/12 – 02/12', pct: 15 },
+      { task: 'Slide công việc thành viên, minh chứng & tổng kết', owner: 'Nam Phương, Anh Khoa, Gia Toàn', date: '01/12 – 02/12', pct: 15 },
+      { task: 'Họp đánh giá thành viên cuối kỳ', owner: 'Cả nhóm 06', date: '03/12', pct: 0 },
+    ],
+  },
+];
+
+export const MEETING_MINUTES: MeetingMinute[] = [
+  {
+    id: 'lan-1',
+    label: 'Biên bản họp lần 1',
+    date: '19/10/2026',
+    timeRange: '11h00 – 15h30',
+    location: 'Khu tự học Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM',
+    goals: [
+      'Lựa chọn thời gian bắt đầu thực hiện sơ đồ tư duy (mindmap).',
+      'Phân công đầy đủ đầu việc phác thảo, soạn nội dung và tô màu cho từng thành viên.',
+    ],
+    photoUrl: './assets/meeting-1.jpg',
+    photoAlt: 'Ảnh chụp màn hình buổi họp trực tuyến lần 1 ngày 19/10 của Nhóm 06 cùng biên bản phân công mindmap',
+    pdfUrl: './docs/bien-ban-hop-lan-1.pdf',
+    pdfName: 'BIÊN BẢN HỌP NHÓM (lần 1 - 19.10).pdf',
+    summary: 'Cả 5 thành viên thống nhất lịch vẽ mindmap từ 19/10 đến 21/10 và nhận đầu việc cụ thể ngay trong buổi họp.',
+    workItems: [
+      { member: 'Hồ Gia Bảo', task: 'Tô màu sơ đồ tư duy', window: '19/10 – 21/10', outcome: 'Dễ nhìn, phù hợp chủ đề môi trường' },
+      { member: 'Đào Nguyễn Anh Khoa', task: 'Soạn nội dung cho mindmap', window: '19/10 – 21/10', outcome: 'Nội dung ngắn gọn và đầy đủ ý chính' },
+      { member: 'Đỗ Thị Nam Phương', task: 'Phác thảo, vẽ chính mindmap', window: '19/10 – 21/10', outcome: 'Bố cục rõ nét, có tính sáng tạo' },
+      { member: 'Phan Gia Toàn', task: 'Tô màu sơ đồ tư duy', window: '19/10 – 21/10', outcome: 'Hài hòa màu sắc theo các nhánh chủ đề' },
+      { member: 'Vũ Minh Tuấn', task: 'Soạn nội dung cho mindmap', window: '19/10 – 21/10', outcome: 'Tổng hợp đầy đủ số liệu và ý tưởng AI' },
+    ],
+  },
+  {
+    id: 'lan-2',
+    label: 'Biên bản họp lần 2',
+    date: '24/10/2026',
+    timeRange: '11h00 – 15h30',
+    location: 'Khu tự học Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM',
+    goals: [
+      'Đánh giá kết quả hoàn thiện mindmap của 5 thành viên (mỗi thành viên đạt 20%).',
+      'Phân công chi tiết 5 phần thuyết trình và nội dung phỏng vấn trước lớp.',
+    ],
+    photoUrl: './assets/meeting-2.jpg',
+    photoAlt: 'Ảnh chụp buổi họp nhóm lần 2 ngày 24/10 rà soát mindmap và phân công thuyết trình',
+    pdfUrl: './docs/bien-ban-hop-lan-2.pdf',
+    pdfName: 'BIÊN BẢN HỌP NHÓM (lần 2 - 24.10).pdf',
+    summary: 'Nghiệm thu hoàn thiện sản phẩm mindmap khổ lớn và phân chia rành mạch 5 phần thuyết trình từ đặt vấn đề đến giải pháp công nghệ.',
+    workItems: [
+      { member: 'Hồ Gia Bảo', task: 'Thuyết trình phần 3 (Logic hệ thống & đám mây)', window: '24/10 – 29/10', score: '20%', outcome: 'Phân tích số liệu, phần cứng và đám mây' },
+      { member: 'Đào Nguyễn Anh Khoa', task: 'Thuyết trình phần 5 & phỏng vấn', window: '24/10 – 29/10', score: '20%', outcome: 'Nêu bật giá trị cộng đồng và chốt dự án' },
+      { member: 'Đỗ Thị Nam Phương', task: 'Dẫn dắt người nghe, thuyết trình phần 1 & phỏng vấn', window: '24/10 – 29/10', score: '20%', outcome: 'Thu hút chú ý, làm rõ tính minh bạch' },
+      { member: 'Phan Gia Toàn', task: 'Thuyết trình phần 4 & phỏng vấn', window: '24/10 – 29/10', score: '20%', outcome: 'Giải thích ngắn gọn tính ổn định và thực tế' },
+      { member: 'Vũ Minh Tuấn', task: 'Thuyết trình phần 2 (Cấu trúc & vận hành AI)', window: '24/10 – 29/10', score: '20%', outcome: 'Làm rõ cấu tạo 3 ngăn và cơ chế nhận diện' },
+    ],
+  },
+  {
+    id: 'lan-3',
+    label: 'Biên bản họp lần 3',
+    date: '01/11/2026',
+    timeRange: '11h00 – 15h30',
+    location: 'Khu tự học Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM',
+    goals: [
+      'Đánh giá chất lượng thuyết trình tuần trước của các thành viên.',
+      'Phân công kế hoạch cải tiến ý tưởng Thùng Rác AI trước giai đoạn chế tạo prototype.',
+    ],
+    photoUrl: './assets/meeting-3.jpg',
+    photoAlt: 'Ảnh chụp buổi họp nhóm lần 3 ngày 01/11 thảo luận cải tiến thiết kế 3 ngăn và phương án dự phòng',
+    pdfUrl: './docs/bien-ban-hop-lan-3.pdf',
+    pdfName: 'BIÊN BẢN HỌP NHÓM (lần 3 - 01.11).pdf',
+    summary: 'Cả nhóm thống nhất giải quyết 5 điểm nghẽn thực tế: cơ chế thưởng QR, giới hạn ngăn hỗn hợp, thu gom sau phân loại, dự phòng kỹ thuật và độ chính xác AI.',
+    workItems: [
+      { member: 'Hồ Gia Bảo', task: 'Hoàn thiện hệ thống tuyên dương, khuyến khích QR', window: '01/11 – 12/11', score: '5% (lần 2)', outcome: 'Tạo động lực bỏ rác đúng tự nguyện' },
+      { member: 'Đào Nguyễn Anh Khoa', task: 'Xác định phạm vi và chức năng thùng rác hỗn hợp', window: '01/11 – 12/11', score: '23,75%', outcome: 'Chuẩn hóa ngăn rác còn lại, không nhận túi đen' },
+      { member: 'Đỗ Thị Nam Phương', task: 'Phương án thu gom và xử lý rác sau phân loại', window: '01/11 – 12/11', score: '23,75%', outcome: 'Liên kết đúng luồng thu gom thực tế' },
+      { member: 'Phan Gia Toàn', task: 'Xây dựng phương án dự phòng sự cố kỹ thuật', window: '01/11 – 12/11', score: '23,75%', outcome: 'Đảm bảo dùng như thùng thường khi lỗi AI' },
+      { member: 'Vũ Minh Tuấn', task: 'Nghiên cứu hoàn thiện khả năng nhận diện của AI', window: '01/11 – 12/11', score: '23,75%', outcome: 'Cải tiến mô hình thị giác cho 6–10 loại phổ biến' },
+    ],
+  },
+];
+
+export const EVIDENCE_GALLERY = [
+  {
+    src: './assets/mindmap-1.jpg',
+    caption: 'Cả nhóm thảo luận hoàn thiện các nhánh nội dung trên khổ giấy A0 tại khu tự học FIT@HCMUS.',
+    tag: 'Vẽ mindmap',
+  },
+  {
+    src: './assets/mindmap-3.jpg',
+    caption: 'Phân công vẽ minh họa thực trạng chôn lấp ~60% và sơ đồ cấu tạo 3 ngăn thông minh.',
+    tag: 'Minh họa ý tưởng',
+  },
+  {
+    src: './assets/mindmap-5.jpg',
+    caption: 'Tinh chỉnh câu chữ phần nguyên lý hoạt động mắt đọc AI, màn hình QR và loa hướng dẫn.',
+    tag: 'Hoàn thiện nội dung',
+  },
+  {
+    src: './assets/mindmap-4.jpg',
+    caption: 'Kiểm tra lại toàn bộ bố cục màu sắc trên bản mindmap trước buổi thuyết trình tuần.',
+    tag: 'Nghiệm thu nhóm',
+  },
+  {
+    src: './assets/meeting-1.jpg',
+    caption: 'Họp trực tuyến lần 1 (19/10): Chốt tiến độ mindmap và bảng phân công nhiệm vụ.',
+    tag: 'Họp tuần',
+  },
+  {
+    src: './assets/meeting-3.jpg',
+    caption: 'Họp trực tuyến lần 3 (01/11): Đánh giá thuyết trình và phân công cải tiến prototype.',
+    tag: 'Đánh giá cải tiến',
+  },
+];
+
+export const WASTE_SAMPLES: WasteSampleItem[] = [
+  {
+    id: 'chai-pet',
+    name: 'Chai nhựa PET rỗng',
+    materialNote: 'Nhựa PET trong suốt · Đã đổ hết nước',
+    category: 'recycle',
+    binLabel: 'Ngăn Tái chế (Xanh dương)',
+    confidence: 96.4,
+    points: 10,
+    voiceGuidance: 'Phát hiện chai nhựa tái chế. Đang mở nắp ngăn xanh dương, bạn nhớ bóp gọn chai nhé.',
+    reminder: 'Thuộc danh mục thu hồi tái chế chuẩn tại trường học. +10 điểm thưởng khi quét mã QR.',
+    fillIncrement: 8,
+  },
+  {
+    id: 'vo-chuoi',
+    name: 'Vỏ chuối & thực phẩm thừa',
+    materialNote: 'Chất hữu cơ phân hủy sinh học',
+    category: 'organic',
+    binLabel: 'Ngăn Hữu cơ (Xanh lá)',
+    confidence: 94.8,
+    points: 10,
+    voiceGuidance: 'Phát hiện rác thực phẩm hữu cơ. Đang mở nắp ngăn xanh lá.',
+    reminder: 'Tách riêng khỏi bao bì hoặc muỗng nhựa dùng một lần trước khi thả vào ngăn.',
+    fillIncrement: 9,
+  },
+  {
+    id: 'hop-xop',
+    name: 'Hộp xốp dính dầu mỡ',
+    materialNote: 'Polystyrene nhiễm bẩn thức ăn',
+    category: 'residual',
+    binLabel: 'Ngăn Rác còn lại (Xám đô thị)',
+    confidence: 89.2,
+    points: 5,
+    voiceGuidance: 'Hộp xốp bẩn không thể tái chế. Đang mở nắp ngăn xám rác còn lại.',
+    reminder: 'Nhựa xốp bám dầu mỡ làm hỏng mẻ nhựa tái chế nên được xếp vào luồng rác còn lại.',
+    fillIncrement: 10,
+  },
+  {
+    id: 'lon-nhom',
+    name: 'Lon nhôm nước ngọt',
+    materialNote: 'Kim loại nhôm · Sạch, khô',
+    category: 'recycle',
+    binLabel: 'Ngăn Tái chế (Xanh dương)',
+    confidence: 97.5,
+    points: 10,
+    voiceGuidance: 'Phát hiện lon kim loại tái chế. Đang mở nắp ngăn xanh dương.',
+    reminder: 'Kim loại nhôm có tỷ lệ thu hồi cao nhất trong nhóm vật liệu tái chế.',
+    fillIncrement: 7,
+  },
+  {
+    id: 'goi-snack',
+    name: 'Vỏ snack nhiều lớp màng bạc',
+    materialNote: 'Bao bì ghép màng nhôm – nhựa',
+    category: 'residual',
+    binLabel: 'Ngăn Rác còn lại (Xám đô thị)',
+    confidence: 87.6,
+    points: 5,
+    voiceGuidance: 'Bao bì ghép nhiều lớp không thuộc nhóm tái chế địa phương. Đang mở ngăn xám.',
+    reminder: 'Cấu trúc vật liệu đa lớp hiện chưa được cơ sở thu gom thông thường tiếp nhận tái chế.',
+    fillIncrement: 6,
+  },
+  {
+    id: 'giay-carton',
+    name: 'Bìa carton & giấy vở khô',
+    materialNote: 'Giấy sợi xenlulo · Không thấm nước',
+    category: 'recycle',
+    binLabel: 'Ngăn Tái chế (Xanh dương)',
+    confidence: 93.1,
+    points: 10,
+    voiceGuidance: 'Phát hiện giấy khô tái chế. Đang mở nắp ngăn xanh dương.',
+    reminder: 'Gấp phẳng hộp giấy để tăng sức chứa cho khoang thu gom.',
+    fillIncrement: 8,
+  },
+  {
+    id: 'pin-cu',
+    name: 'Pin AA đã qua sử dụng',
+    materialNote: 'Rác thải nguy hại điện tử',
+    category: 'reject',
+    binLabel: 'Từ chối mở nắp · Luồng xử lý riêng',
+    confidence: 91.2,
+    points: 0,
+    voiceGuidance: 'Cảnh báo rác thải nguy hại. Thùng rác không tiếp nhận pin, vui lòng đưa tới hộp thu hồi pin chuyên dụng.',
+    reminder: 'Theo quy tắc an toàn, pin, bóng đèn và vật sắc nhọn không đưa vào ba ngăn sinh hoạt.',
+    fillIncrement: 0,
+  },
+  {
+    id: 'tui-den',
+    name: 'Túi rác đen buộc kín',
+    materialNote: 'Không nhìn thấy vật thể bên trong',
+    category: 'reject',
+    binLabel: 'Chưa xác định · Cần mở túi',
+    confidence: 42.0,
+    points: 0,
+    voiceGuidance: 'Camera không quan sát được bên trong túi kín. Xin mở túi và đưa từng món rác nhỏ trước mắt đọc.',
+    reminder: 'Nguyên tắc an toàn AI: từ chối đoán bừa khi độ tin cậy thấp hoặc vật thể bị che khuất hoàn toàn.',
+    fillIncrement: 0,
+  },
+];
+
+export const REFERENCE_SOURCES = [
+  {
+    title: 'Báo Tuổi Trẻ · Phân loại rác tại nguồn: Đường đi của rác vẫn còn nhiều điểm nghẽn',
+    url: 'https://tuoitre.vn/phan-loai-rac-tai-nguon-duong-di-cua-rac-van-con-nhieu-diem-nghen-100260828140758835.htm',
+  },
+  {
+    title: 'VnEconomy · Phân loại rác tại nguồn: Cần gỡ điểm nghẽn hạ tầng và đầu ra',
+    url: 'https://vneconomy.vn/phan-loai-rac-tai-nguon-can-go-diem-nghen-ha-tang-va-dau-ra.htm',
+  },
+  {
+    title: 'BNEWS · Phân loại rác tại nguồn: Cần đồng bộ hạ tầng và khâu xử lý',
+    url: 'https://bnews.vn/phan-loai-rac-tai-nguon-can-dong-bo-ha-tang-va-khau-xu-ly/434773.html',
+  },
+  {
+    title: 'Bộ Nông nghiệp & Môi trường · Định hướng phân loại rác tại nguồn ở TP.HCM',
+    url: 'https://en.mae.gov.vn/Pages/chi-tiet-tin-Eng.aspx?ItemID=9603',
+  },
+  {
+    title: 'Video tham khảo mô hình thùng rác AI ứng dụng trường học',
+    url: 'https://www.youtube.com/watch?v=Bc5jAMLuedM&t=162s',
+  },
+];
