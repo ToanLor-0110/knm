@@ -106,27 +106,10 @@ const MIN_DISTANCE = 0.78;
 const MAX_DISTANCE = 7.4;
 const REFERENCE_ASPECT = 1.6;
 
-function binDisplayName(bin: BinId): string {
-  return bin === 'organic' ? 'Hữu cơ' : bin === 'recycle' ? 'Tái chế' : 'Rác còn lại';
-}
-
 function formatSolarTime(hours: number): string {
   const h = Math.floor(hours);
   const m = Math.round((hours - h) * 60);
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-}
-
-function rearModulePrompt(module: RearRepairModuleKind): string {
-  switch (module) {
-    case 'ai':
-      return 'Mô-đun AI Thị giác (CV-NPU + Quạt tản nhiệt) — Bấm để kiểm tra & khởi động lại AI';
-    case 'esp32':
-      return 'Bo mạch điều khiển chính ESP32-S3 — Bấm để chạy tự kiểm tra & khôi phục hệ thống';
-    case 'servo':
-      return 'Mạch Rơ-le & Driver 3 động cơ nắp — Bấm để hiệu chuẩn lại 3 nắp ngăn';
-    case 'breaker':
-      return 'Cầu dao nguồn & Công tắc Reset hệ thống — Bấm để sửa chữa & khởi động lại toàn bộ';
-  }
 }
 
 /** Procedural tiled campus/workshop courtyard floor texture for realistic sunlight shadow projection. */
@@ -235,9 +218,6 @@ export function SmartBin3DStage({
   const [webglUnavailable, setWebglUnavailable] = useState(false);
   const [stageFault, setStageFault] = useState<StageFault>(null);
   const [rebuildKey, setRebuildKey] = useState(0);
-  const [hoverTarget, setHoverTarget] = useState<HoverTarget>(null);
-  const [draggingSample, setDraggingSample] = useState<WasteSampleItem | null>(null);
-  const [inScanZone, setInScanZone] = useState(false);
 
   // Interactive Sunlight & Shadow simulation state (enabled by default for rich outdoor realism)
   const [sunEnabled, setSunEnabled] = useState(true);
@@ -245,7 +225,6 @@ export function SmartBin3DStage({
   const [sunAzimuth, setSunAzimuth] = useState(48); // Front-right solar angle
 
   const hoverTargetRef = useRef<HoverTarget>(null);
-  hoverTargetRef.current = hoverTarget;
 
   const stateRef = useRef({
     mode,
@@ -663,8 +642,7 @@ export function SmartBin3DStage({
         }
       }
 
-      setDraggingSample(slot.sample);
-      setHoverTarget({ kind: 'sample', sample: slot.sample });
+      hoverTargetRef.current = { kind: 'sample', sample: slot.sample };
       renderer.domElement.style.cursor = 'grabbing';
 
       const camForward = new THREE.Vector3();
@@ -687,13 +665,12 @@ export function SmartBin3DStage({
             THREE.MathUtils.clamp(planeIntersect.y, 0.06, 2.02),
             THREE.MathUtils.clamp(planeIntersect.z, -0.3, 1.06)
           );
-          setInScanZone(activeDragSlot.mesh.position.distanceTo(scanWorldFocus) < 0.48);
         }
         return;
       }
 
       const target = pickInteractiveTarget();
-      setHoverTarget(target);
+      hoverTargetRef.current = target;
       if (!target) {
         renderer.domElement.style.cursor = 'default';
       } else if (target.kind === 'sample') {
@@ -713,8 +690,6 @@ export function SmartBin3DStage({
 
       isDraggingNow = false;
       activeDragSlot = null;
-      setDraggingSample(null);
-      setInScanZone(false);
       renderer.domElement.style.cursor = 'default';
       if (sceneRefs.current) sceneRefs.current.draggingId = null;
       if (renderer.domElement.hasPointerCapture(event.pointerId)) {
@@ -728,7 +703,7 @@ export function SmartBin3DStage({
 
     const onPointerLeave = () => {
       if (isDraggingNow) return;
-      setHoverTarget(null);
+      hoverTargetRef.current = null;
       renderer.domElement.style.cursor = 'default';
     };
 
@@ -1124,9 +1099,7 @@ export function SmartBin3DStage({
         container.removeChild(domEl);
       }
       sceneRefs.current = null;
-      setDraggingSample(null);
-      setHoverTarget(null);
-      setInScanZone(false);
+      hoverTargetRef.current = null;
     };
   }, [rebuildKey, applyCameraPreset]);
 
@@ -1313,47 +1286,6 @@ export function SmartBin3DStage({
     );
   }
 
-  let activePromptLabel =
-    'Kéo để xoay 360° · Bấm "Mặt sau (Mạch)" hoặc xoay ra sau để mở khoang mạch điện bảo trì · Điều chỉnh ánh nắng bên dưới';
-  if (draggingSample) {
-    activePromptLabel = inScanZone
-      ? `Thả tay ngay để Camera AI quét: ${draggingSample.name}`
-      : `Đang cầm "${draggingSample.name}" — Kéo lên vòng tròn Camera AI phía trên nắp thùng`;
-  } else if (hoverTarget?.kind === 'rear-door') {
-    activePromptLabel = rearBayOpen
-      ? 'Cửa khoang kỹ thuật phía sau (đang mở): Bấm để đóng cửa bảo vệ mạch điện'
-      : 'Khoang kỹ thuật & mạch điện phía sau: Bấm trực tiếp vào cửa để mở khung kiểm tra mạch';
-  } else if (hoverTarget?.kind === 'rear-module') {
-    activePromptLabel = rearModulePrompt(hoverTarget.module);
-  } else if (hoverTarget?.kind === 'repair') {
-    activePromptLabel = 'Công tắc bảo trì 3D: Bấm để tự kiểm tra & khắc phục hệ thống AI';
-  } else if (hoverTarget?.kind === 'camera') {
-    activePromptLabel = 'Camera AI gặp sự cố — Bấm trực tiếp vào webcam để khởi động tự kiểm tra & sửa chữa';
-  } else if (hoverTarget?.kind === 'hatch') {
-    activePromptLabel =
-      manualMode || aiHealth !== 'online'
-        ? 'Cửa khoang bảo trì trước (đang mở): Bấm để đóng lại khi AI bình thường'
-        : 'Khoang bảo trì ẩn bên trái: Bấm để mở bảng nút thủ công & sửa chữa';
-  } else if (hoverTarget?.kind === 'button') {
-    activePromptLabel = `Nút thủ công trong khoang bảo trì: Mở ngăn ${binDisplayName(hoverTarget.bin)}`;
-  } else if (hoverTarget?.kind === 'lid') {
-    activePromptLabel = awaitingManual
-      ? `Tay cầm nắp 3D: Bấm để mở ngăn ${binDisplayName(hoverTarget.bin)} cho "${selectedItem.name}"`
-      : `Tay cầm nắp 3D: Bấm để mở/đóng thủ công ngăn ${binDisplayName(hoverTarget.bin)}`;
-  } else if (hoverTarget?.kind === 'sample') {
-    activePromptLabel = `Mẫu trên khay: ${hoverTarget.sample.name} (Kéo lên Camera AI hoặc bấm để thử)`;
-  } else if (aiHealth === 'diagnosing') {
-    activePromptLabel = 'Đang chạy tự kiểm tra phần cứng 3D: kiểm tra Camera AI, bo mạch ESP32 và 3 động cơ nắp...';
-  } else if (jammedLid) {
-    activePromptLabel = `Động cơ nắp ngăn ${binDisplayName(jammedLid)} bị kẹt — Bấm trực tiếp tay cầm nắp 3D hoặc mở khoang mạch sau để hiệu chuẩn`;
-  } else if (awaitingManual) {
-    activePromptLabel =
-      'Chế độ thủ công: Bấm trực tiếp tay cầm nắp màu trên thùng 3D hoặc bấm nút trong khoang bảo trì';
-  } else if (aiHealth === 'fault') {
-    activePromptLabel =
-      'Hệ thống AI đang gặp sự cố — Kéo tay cầm nắp 3D, bấm Reset trong khoang trái hoặc mở khoang mạch phía sau để sửa chữa';
-  }
-
   const toolbarBtn =
     'ui-control px-2.5 py-1 text-[0.75rem] font-semibold bg-[var(--paper)] text-[var(--ink)] hover:bg-[var(--surface-alt)] cursor-pointer';
 
@@ -1361,10 +1293,6 @@ export function SmartBin3DStage({
     <div className="ui-panel overflow-hidden">
       {/* Top Camera & Maintenance Toolbar */}
       <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-2 bg-[var(--surface)]">
-        <p className="text-[0.8125rem] font-semibold text-[var(--ink)]" aria-live="polite">
-          {activePromptLabel}
-        </p>
-
         <div className="flex flex-wrap items-center gap-1.5">
           {(Object.keys(CAMERA_PRESETS) as CameraPreset[]).map((key) => (
             <button key={key} type="button" onClick={() => applyCameraPreset(key)} className={toolbarBtn}>
