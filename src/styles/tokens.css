@@ -1,51 +1,63 @@
 :root {
-  /* Layer 1: Neutral Foundation (derived from logo slate & bright eco-tech canvas) */
-  --bg: #f6f8f7;
-  --surface: #e9efec;
-  --surface-alt: #dde6e2;
-  --paper: #ffffff;
-  --ink: #17232e;
-  --muted: #465768;
+  color-scheme: light;
 
-  /* Layer 2: Functional Brand Accent & 3-Compartment Product Palette */
-  --accent: #147b43;
-  --accent-hover: #0e5d32;
+  /* Layer 1: Neutral Foundation (OKLCH with ~156-158deg sage tint & 3-tier text hierarchy) */
+  --bg: oklch(0.978 0.004 156); /* #f6f8f7 */
+  --surface: oklch(0.946 0.008 158); /* #e9efec */
+  --surface-alt: oklch(0.916 0.011 158); /* #dde6e2 */
+  --paper: oklch(1 0 0); /* #ffffff */
+  --ink: oklch(0.248 0.028 242); /* #17232e — headings, metrics, emphasis (>14:1) */
+  --body: oklch(0.342 0.024 242); /* #2c3a47 — body prose & descriptions (>11:1 on white/bg) */
+  --muted: oklch(0.456 0.028 242); /* #465768 — secondary captions & metadata (>6.8:1) */
+
+  /* Always-dark showcase panels & OLED display tokens */
+  --panel-dark: oklch(0.248 0.028 242); /* #17232e */
+  --panel-dark-ink: oklch(1 0 0); /* #ffffff */
+  --panel-dark-muted: oklch(0.865 0.015 235); /* #cbd6df */
+  --panel-dark-soft: oklch(1 0 0 / 0.1);
+  --oled-bg: #121d28;
+  --oled-border: oklch(0.32 0.02 240);
+
+  /* Layer 2: Functional Brand Accent & Harmonized 3-Compartment Product Palette */
+  --accent: oklch(0.508 0.125 154); /* #147b43 — solid CTA button fill */
+  --accent-hover: oklch(0.428 0.108 154); /* #0e5d32 */
   --accent-ink: #ffffff;
-  --accent-soft: #e4f3ea;
-  --accent-track: #bde2cd;
-  --accent-deep: #0a4223;
+  --accent-text: oklch(0.462 0.118 154); /* #0f6d3a — brand links & highlights (>6.2:1) */
+  --accent-soft: oklch(0.942 0.026 154); /* #e4f3ea */
+  --accent-track: oklch(0.868 0.056 154); /* #bde2cd */
+  --accent-deep: oklch(0.325 0.078 154); /* #0a4223 */
 
-  --bin-organic: #147b43;
-  --bin-organic-soft: #e4f3ea;
+  --bin-organic: oklch(0.505 0.114 154); /* #197845 — balanced chroma */
+  --bin-organic-soft: oklch(0.942 0.024 154); /* #e5f2ea */
   --bin-organic-ink: #ffffff;
-  --bin-organic-deep: #0b4525;
+  --bin-organic-deep: oklch(0.335 0.072 154); /* #0e4527 */
 
-  --bin-recycle: #1368ba;
-  --bin-recycle-soft: #e6f0fb;
+  --bin-recycle: oklch(0.505 0.116 250); /* #1c65ad — matched L & chroma */
+  --bin-recycle-soft: oklch(0.942 0.024 250); /* #e7eff9 */
   --bin-recycle-ink: #ffffff;
-  --bin-recycle-deep: #0b3c6c;
+  --bin-recycle-deep: oklch(0.335 0.072 250); /* #0f3d6b */
 
-  --bin-residual: #394450;
-  --bin-residual-soft: #ebeff3;
+  --bin-residual: oklch(0.382 0.020 245); /* #394450 */
+  --bin-residual-soft: oklch(0.944 0.008 245); /* #ebeff3 */
   --bin-residual-ink: #ffffff;
-  --bin-residual-deep: #1e252d;
+  --bin-residual-deep: oklch(0.262 0.018 245); /* #1e252d */
 
   /* Layer 3: Semantic & UI Fragment Tokens */
-  --positive: #147b43;
-  --warning: #9a5508;
-  --negative: #be2a2a;
-  --info: #1368ba;
+  --positive: oklch(0.505 0.114 154); /* #197845 */
+  --warning: oklch(0.538 0.122 65); /* #9a5508 */
+  --negative: oklch(0.495 0.150 24); /* #be2a2a */
+  --info: oklch(0.505 0.116 250); /* #1c65ad */
 
-  --ui-border: #d5dfda;
-  --ui-control: #c0cdc7;
-  --ui-pill-pos-bg: #dcf4e6;
-  --ui-pill-pos-ink: #0c4b29;
-  --ui-pill-warn-bg: #fdf1dc;
-  --ui-pill-warn-ink: #7a4105;
-  --ui-pill-neg-bg: #fce6e6;
-  --ui-pill-neg-ink: #841919;
-  --ui-pill-info-bg: #e2effc;
-  --ui-pill-info-ink: #0c4176;
+  --ui-border: oklch(0.896 0.012 158); /* #d5dfda */
+  --ui-control: oklch(0.838 0.014 158); /* #c0cdc7 */
+  --ui-pill-pos-bg: oklch(0.945 0.028 154); /* #dcf4e6 */
+  --ui-pill-pos-ink: oklch(0.335 0.076 154); /* #0c4b29 */
+  --ui-pill-warn-bg: oklch(0.954 0.036 80); /* #fdf1dc */
+  --ui-pill-warn-ink: oklch(0.415 0.095 62); /* #7a4105 */
+  --ui-pill-neg-bg: oklch(0.942 0.026 20); /* #fce6e6 */
+  --ui-pill-neg-ink: oklch(0.385 0.125 22); /* #841919 */
+  --ui-pill-info-bg: oklch(0.942 0.026 250); /* #e2effc */
+  --ui-pill-info-ink: oklch(0.335 0.076 250); /* #0c4176 */
 
   /* Type Scale (5 distinct steps per design-taste-frontend) */
   --font-display: 'Bricolage Grotesque', 'Helvetica Neue', Arial, sans-serif;
@@ -70,7 +82,156 @@
   --t-press: 140ms;
   --t-hover: 180ms;
   --t-ui: 260ms;
-  --t-reveal: 760ms;
-  --stagger-line: 90ms;
-  --stagger-item: 70ms;
+  --t-reveal: 340ms;
+  --stagger-line: 40ms;
+  --stagger-item: 45ms;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* Layer 1: Dark Neutral Foundation (4-6% lightness steps, elevated cards lighter than bg) */
+  --bg: oklch(0.155 0.014 158); /* #0b130f — deepest page canvas */
+  --surface: oklch(0.20 0.016 158); /* #131e18 — footer, recessed panels, surface buttons */
+  --paper: oklch(0.235 0.018 158); /* #192720 — elevated cards & simulator container */
+  --surface-alt: oklch(0.28 0.020 158); /* #22342b — hover & raised interactive surface */
+  --ui-border: oklch(0.35 0.022 158); /* #30453a — clear card/table borders */
+  --ui-control: oklch(0.43 0.025 158); /* #425b4e — secondary button & control strokes */
+
+  /* 3-tier soft dark-mode typography (never glaring pure white for body prose) */
+  --ink: oklch(0.95 0.008 158); /* #ebf2ee — headings & metrics (>13:1 on --paper) */
+  --body: oklch(0.85 0.012 158); /* #c7d4cd — body prose (>9.5:1 on --paper) */
+  --muted: oklch(0.71 0.016 158); /* #97aba1 — captions & metadata (>5.8:1 on --paper) */
+
+  /* Always-dark showcase panels & OLED display in Dark Mode */
+  --panel-dark: oklch(0.185 0.015 158); /* #101914 */
+  --panel-dark-ink: oklch(0.95 0.008 158); /* #ebf2ee */
+  --panel-dark-muted: oklch(0.82 0.014 158); /* #bccbc3 */
+  --panel-dark-soft: oklch(1 0 0 / 0.08);
+  --oled-bg: #0a1118;
+  --oled-border: oklch(0.35 0.022 158);
+
+  /* Layer 2: Brand Accent (button fill vs high-contrast link text) */
+  --accent: oklch(0.54 0.14 152); /* #158047 — >=4.9:1 with #ffffff */
+  --accent-hover: oklch(0.60 0.15 152); /* #1c9957 */
+  --accent-ink: #ffffff;
+  --accent-text: oklch(0.78 0.14 152); /* #5ce096 — >9:1 on --paper & --bg */
+  --accent-soft: oklch(0.26 0.055 152); /* #143323 */
+  --accent-track: oklch(0.34 0.075 152); /* #1f4b34 */
+  --accent-deep: oklch(0.86 0.11 152); /* #86efac */
+
+  /* Layer 2/3: Balanced 3-Compartment Product Palette */
+  --bin-organic: #19874c;
+  --bin-organic-soft: rgba(25, 135, 76, 0.22);
+  --bin-organic-ink: #ffffff;
+  --bin-organic-deep: #86efac;
+
+  --bin-recycle: #257ad4;
+  --bin-recycle-soft: rgba(37, 122, 212, 0.22);
+  --bin-recycle-ink: #ffffff;
+  --bin-recycle-deep: #93c5fd;
+
+  --bin-residual: #4b5867;
+  --bin-residual-soft: rgba(148, 163, 184, 0.2);
+  --bin-residual-ink: #ffffff;
+  --bin-residual-deep: #e2e8f0;
+
+  /* Layer 3: Semantic Status & Dark-Tinted Pills (>=7:1) */
+  --positive: #19874c;
+  --warning: #f59e0b;
+  --negative: #ef4444;
+  --info: #38bdf8;
+
+  --ui-pill-pos-bg: oklch(0.26 0.06 152);
+  --ui-pill-pos-ink: oklch(0.86 0.11 152); /* #86efac */
+  --ui-pill-warn-bg: oklch(0.28 0.065 75);
+  --ui-pill-warn-ink: oklch(0.86 0.13 85); /* #fcd34d */
+  --ui-pill-neg-bg: oklch(0.26 0.07 25);
+  --ui-pill-neg-ink: oklch(0.84 0.11 22); /* #fca5a5 */
+  --ui-pill-info-bg: oklch(0.26 0.065 248);
+  --ui-pill-info-ink: oklch(0.84 0.10 245); /* #93c5fd */
+}
+
+@supports not (color: oklch(0 0 0)) {
+  :root {
+    --bg: #f6f8f7;
+    --surface: #e9efec;
+    --surface-alt: #dde6e2;
+    --paper: #ffffff;
+    --ink: #17232e;
+    --body: #2c3a47;
+    --muted: #465768;
+    --panel-dark: #17232e;
+    --panel-dark-ink: #ffffff;
+    --panel-dark-muted: #cbd6df;
+    --panel-dark-soft: rgba(255, 255, 255, 0.1);
+    --oled-bg: #121d28;
+    --oled-border: #384654;
+    --accent: #147b43;
+    --accent-hover: #0e5d32;
+    --accent-ink: #ffffff;
+    --accent-text: #0f6d3a;
+    --accent-soft: #e4f3ea;
+    --accent-track: #bde2cd;
+    --accent-deep: #0a4223;
+    --bin-organic: #197845;
+    --bin-organic-soft: #e5f2ea;
+    --bin-organic-ink: #ffffff;
+    --bin-organic-deep: #0e4527;
+    --bin-recycle: #1c65ad;
+    --bin-recycle-soft: #e7eff9;
+    --bin-recycle-ink: #ffffff;
+    --bin-recycle-deep: #0f3d6b;
+    --bin-residual: #394450;
+    --bin-residual-soft: #ebeff3;
+    --bin-residual-ink: #ffffff;
+    --bin-residual-deep: #1e252d;
+    --positive: #197845;
+    --warning: #9a5508;
+    --negative: #be2a2a;
+    --info: #1c65ad;
+    --ui-border: #d5dfda;
+    --ui-control: #c0cdc7;
+    --ui-pill-pos-bg: #dcf4e6;
+    --ui-pill-pos-ink: #0c4b29;
+    --ui-pill-warn-bg: #fdf1dc;
+    --ui-pill-warn-ink: #7a4105;
+    --ui-pill-neg-bg: #fce6e6;
+    --ui-pill-neg-ink: #841919;
+    --ui-pill-info-bg: #e2effc;
+    --ui-pill-info-ink: #0c4176;
+  }
+
+  [data-theme='dark'] {
+    --bg: #0b130f;
+    --surface: #131e18;
+    --paper: #192720;
+    --surface-alt: #22342b;
+    --ui-border: #30453a;
+    --ui-control: #425b4e;
+    --ink: #ebf2ee;
+    --body: #c7d4cd;
+    --muted: #97aba1;
+    --panel-dark: #101914;
+    --panel-dark-ink: #ebf2ee;
+    --panel-dark-muted: #bccbc3;
+    --panel-dark-soft: rgba(255, 255, 255, 0.08);
+    --oled-bg: #0a1118;
+    --oled-border: #30453a;
+    --accent: #158047;
+    --accent-hover: #1c9957;
+    --accent-ink: #ffffff;
+    --accent-text: #5ce096;
+    --accent-soft: #143323;
+    --accent-track: #1f4b34;
+    --accent-deep: #86efac;
+    --ui-pill-pos-bg: #143523;
+    --ui-pill-pos-ink: #86efac;
+    --ui-pill-warn-bg: #36250c;
+    --ui-pill-warn-ink: #fcd34d;
+    --ui-pill-neg-bg: #381718;
+    --ui-pill-neg-ink: #fca5a5;
+    --ui-pill-info-bg: #132842;
+    --ui-pill-info-ink: #93c5fd;
+  }
 }

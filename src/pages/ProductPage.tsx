@@ -4,8 +4,10 @@ import {
   BIN_COMPARTMENTS,
   REFERENCE_SOURCES,
   SITE_CONFIG,
+  toYouTubeEmbedUrl,
 } from '../data/projectData';
 import { SmartBinSimulator } from '../components/SmartBinSimulator';
+import { ConceptRenderBadge } from '../components/ConceptRenderBadge';
 import { useReveal } from '../hooks/useReveal';
 
 const TECH_STACK = [
@@ -55,19 +57,19 @@ export function ProductPage() {
               </h1>
 
               <p
-                className="t-lead text-[var(--ink)] mt-5"
+                className="t-lead text-[var(--body)] mt-5"
                 data-load
-                style={{ ['--d' as string]: '220ms' }}
+                style={{ ['--d' as string]: '45ms' }}
               >
                 Thiết bị giáo dục phân loại rác tại nguồn bằng thị giác máy tính: nhận diện từng món rác nhỏ, tự động mở đúng ngăn và tặng điểm qua mã QR.
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3" data-load style={{ ['--d' as string]: '320ms' }}>
-              <a href="#mo-phong" className="btn-primary">
+            <div className="flex flex-wrap items-center gap-3" data-load style={{ ['--d' as string]: '70ms' }}>
+              <Link to="/san-pham#mo-phong" className="btn-primary">
                 <span>Chạy bộ mô phỏng 3 bước</span>
                 <ArrowRight size={17} />
-              </a>
+              </Link>
               <a
                 href={SITE_CONFIG.reportPdfUrl}
                 target="_blank"
@@ -79,19 +81,20 @@ export function ProductPage() {
             </div>
           </div>
 
-          <figure className="shutter m-0 lg:col-span-5 bg-[var(--ink)] flex flex-col">
-            <div className="flex-1 overflow-clip min-h-[280px]">
+          <figure className="shutter m-0 lg:col-span-5 bg-[var(--panel-dark)] flex flex-col">
+            <div className="relative flex-1 overflow-clip min-h-[280px]">
               <img
                 src={SITE_CONFIG.productPhotoUrl}
-                alt="Ảnh nguyên mẫu Thùng Rác AI với 3 nắp xanh lá, xanh dương, xám và màn hình QR phía trên"
+                alt={SITE_CONFIG.productPhotoCaption}
                 width={1200}
                 height={900}
                 fetchPriority="high"
                 className="w-full h-full object-cover"
               />
+              <ConceptRenderBadge visible={SITE_CONFIG.isConceptProductPhoto} />
             </div>
-            <figcaption className="bg-[var(--ink)] text-[var(--paper)] px-5 py-3.5 t-small">
-              Nguyên mẫu triển khai thử nghiệm dưới mái che trong khuôn viên trường học
+            <figcaption className="bg-[var(--panel-dark)] text-[var(--panel-dark-ink)] px-5 py-3.5 t-small">
+              {SITE_CONFIG.productPhotoCaption}
             </figcaption>
           </figure>
         </div>
@@ -117,7 +120,7 @@ export function ProductPage() {
           <h2 className="t-head lg:col-span-6 text-[var(--ink)]">
             Phân định ba luồng rác
           </h2>
-          <p className="t-body lg:col-span-6 text-[var(--ink)]">
+          <p className="t-body lg:col-span-6 text-[var(--body)]">
             Trong tài liệu nghiên cứu thực địa, nhóm nhận ra nhựa có thể bị nhầm với nhóm tái chế chung. Phiên bản nguyên mẫu chốt cấu trúc 3 ngăn khớp với luồng thu gom thực tế tại địa phương.
           </p>
         </div>
@@ -130,7 +133,7 @@ export function ProductPage() {
               style={{
                 backgroundColor: bin.colorVar,
                 color: bin.inkVar,
-                ['--rd' as string]: `${idx * 70}ms`,
+                ['--rd' as string]: `${idx * 45}ms`,
               }}
               className="p-6 md:p-8 flex flex-col justify-between min-h-[260px]"
             >
@@ -153,7 +156,7 @@ export function ProductPage() {
           <div className="lg:col-span-7 flex flex-col gap-2">
             <div className="bg-[var(--surface)] p-6 sm:p-8">
               <h2 className="t-head text-[var(--ink)]">Kiến trúc kỹ thuật</h2>
-              <p className="t-body text-[var(--ink)] mt-3">
+              <p className="t-body text-[var(--body)] mt-3">
                 Thay vì chạy mô hình ngôn ngữ nặng nề hay tự chế cơ cấu kẹt cơ khí phức tạp, hệ thống dùng Computer Vision gọn nhẹ kết hợp vi điều khiển để tăng độ bền và dễ bảo trì.
               </p>
             </div>
@@ -163,25 +166,31 @@ export function ProductPage() {
                 <div key={item.layer} className="bg-[var(--paper)] p-6 flex flex-col justify-between">
                   <div>
                     <h3 className="t-lead font-bold text-[var(--ink)]">{item.tech}</h3>
-                    <p className="t-body font-semibold text-[var(--accent)] mt-1">{item.layer}</p>
+                    <p className="t-body font-semibold text-[var(--accent-text)] mt-1">{item.layer}</p>
                   </div>
-                  <p className="t-body text-[var(--ink)] mt-4">{item.role}</p>
+                  <p className="t-body text-[var(--body)] mt-4">{item.role}</p>
                 </div>
               ))}
             </div>
           </div>
 
           <figure className="m-0 lg:col-span-5 overflow-clip bg-[var(--surface)] flex flex-col">
-            <img
-              src={SITE_CONFIG.usagePhotoUrl}
-              alt="Sinh viên thử nghiệm bỏ rác và quét mã QR trên màn hình tích hợp"
-              width={1000}
-              height={800}
-              loading="lazy"
-              className="w-full h-full object-cover flex-1"
-            />
-            <figcaption className="bg-[var(--ink)] text-[var(--paper)] px-5 py-3.5 t-small">
-              Mục tiêu cốt lõi: Dạy thói quen phân loại thụ động ngay khoảnh khắc bỏ rác
+            <div className="relative flex-1 overflow-clip min-h-[260px]">
+              <img
+                src={SITE_CONFIG.usagePhotoUrl}
+                alt={SITE_CONFIG.usagePhotoCaption}
+                width={1000}
+                height={800}
+                loading="lazy"
+                className="w-full h-full object-cover"
+              />
+              <ConceptRenderBadge
+                visible={SITE_CONFIG.isConceptUsagePhoto}
+                label="Concept Render · Minh họa AI"
+              />
+            </div>
+            <figcaption className="bg-[var(--panel-dark)] text-[var(--panel-dark-ink)] px-5 py-3.5 t-small">
+              {SITE_CONFIG.usagePhotoCaption}
             </figcaption>
           </figure>
         </div>
@@ -206,32 +215,34 @@ export function ProductPage() {
 
           <div className="lg:col-span-7 flex flex-col gap-2">
             {/* Video Slot */}
-            <div className="bg-[var(--ink)] text-[var(--paper)] p-6 sm:p-8 flex flex-col justify-between min-h-[280px]">
+            <div className="bg-[var(--panel-dark)] text-[var(--panel-dark-ink)] p-6 sm:p-8 flex flex-col justify-between min-h-[280px]">
               <div className="flex items-center justify-between gap-4">
                 <h2 className="text-[1.75rem] font-bold">Video giới thiệu sản phẩm</h2>
                 <PlaySquare size={26} />
               </div>
 
-              {SITE_CONFIG.youtubeVideoUrl ? (
+              {SITE_CONFIG.youtubeEmbedUrl ? (
                 <div className="mt-4 aspect-video w-full overflow-clip bg-black">
                   <iframe
-                    src={SITE_CONFIG.youtubeVideoUrl}
+                    src={toYouTubeEmbedUrl(SITE_CONFIG.youtubeEmbedUrl)}
                     title="Video giới thiệu Thùng Rác AI Nhóm 06"
                     className="w-full h-full"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                     allowFullScreen
                   />
                 </div>
               ) : (
-                <div className="mt-6 bg-white/10 p-6 flex flex-col gap-3">
+                <div className="mt-6 bg-[var(--panel-dark-soft)] p-6 flex flex-col gap-3">
                   <p className="text-[1.125rem] font-semibold">
-                    Đoạn phim ngắn tối đa 5 phút đang trong giai đoạn quay & dựng hậu kỳ (13/11 – 30/11)
+                    Video giới thiệu sản phẩm (tối đa 5 phút) — Sẵn sàng gắn link YouTube
                   </p>
-                  <p className="t-small text-[#cbd6df]">
-                    Khi hoàn tất xuất bản lên YouTube, nhóm chỉ cần điền đường dẫn nhúng vào cấu hình dự án để phát trực tiếp tại khung này.
+                  <p className="t-small text-[var(--panel-dark-muted)]">
+                    Điền đường dẫn YouTube vào trường <code>youtubeEmbedUrl</code> trong{' '}
+                    <code>src/data/projectData.ts</code> để phát trực tiếp trình phát video tại khung này.
                   </p>
                   <div className="pt-2">
                     <Link to="/hoat-dong" className="btn-primary">
-                      Xem tiến độ sản xuất video
+                      Xem lộ trình thực hiện dự án
                     </Link>
                   </div>
                 </div>
@@ -250,7 +261,7 @@ export function ProductPage() {
                       href={ref.url}
                       target="_blank"
                       rel="noreferrer"
-                      className="t-small font-semibold text-[var(--ink)] hover:text-[var(--accent)] inline-flex items-center gap-2 no-underline"
+                      className="t-small font-semibold text-[var(--ink)] hover:text-[var(--accent-text)] inline-flex items-center gap-2 no-underline"
                     >
                       <span>{ref.title}</span>
                       <ExternalLink size={14} className="shrink-0" />

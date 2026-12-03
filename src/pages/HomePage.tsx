@@ -9,6 +9,7 @@ import {
   WASTE_STATISTICS,
 } from '../data/projectData';
 import { useReveal } from '../hooks/useReveal';
+import { ConceptRenderBadge } from '../components/ConceptRenderBadge';
 
 const HARDWARE_MODULES = [
   {
@@ -75,8 +76,8 @@ export function HomePage() {
       title: 'An toàn AI',
       subtitle: 'Từ chối đoán bừa & Dự phòng mất điện',
       body: 'Khi gặp pin, vật sắc nhọn hoặc túi rác đen kín, camera không tự đoán mà cảnh báo đưa về luồng riêng. Khi mất kết nối, thùng vẫn mở tay dùng như thùng thường.',
-      bg: 'var(--ink)',
-      ink: 'var(--paper)',
+      bg: 'var(--panel-dark)',
+      ink: 'var(--panel-dark-ink)',
     },
   ];
 
@@ -87,13 +88,13 @@ export function HomePage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-2">
           <div className="lg:col-span-6 bg-[var(--surface)] p-6 md:p-8 flex flex-col justify-between gap-8">
             <div className="flex flex-col gap-5">
-              <div className="flex items-center gap-3" data-load style={{ ['--d' as string]: '40ms' }}>
+              <div className="flex items-center gap-3" data-load style={{ ['--d' as string]: '20ms' }}>
                 <img
                   src={SITE_CONFIG.logoUrl}
                   alt="Logo Nhóm 06 - 3667"
                   width={44}
                   height={44}
-                  className="h-11 w-11 object-contain bg-[var(--paper)] shrink-0"
+                  className="h-11 w-11 object-contain bg-white rounded-[4px] shrink-0"
                 />
                 <span className="t-body font-medium text-[var(--ink)]">
                   {SITE_CONFIG.groupCode} ({SITE_CONFIG.groupName}) · {SITE_CONFIG.faculty}
@@ -114,9 +115,9 @@ export function HomePage() {
               </h1>
 
               <p
-                className="t-lead text-[var(--ink)]"
+                className="t-lead text-[var(--body)]"
                 data-load
-                style={{ ['--d' as string]: '240ms' }}
+                style={{ ['--d' as string]: '45ms' }}
               >
                 Sản phẩm đồ án Kỹ năng mềm 26C01: nhận diện rác tại nguồn qua camera, tự mở 3 ngăn tách biệt và quét mã QR nhận thưởng.
               </p>
@@ -124,7 +125,7 @@ export function HomePage() {
               <div
                 className="flex flex-wrap items-center gap-3 pt-1"
                 data-load
-                style={{ ['--d' as string]: '340ms' }}
+                style={{ ['--d' as string]: '65ms' }}
               >
                 <Link to="/san-pham#mo-phong" className="btn-primary">
                   <span>Thử phân loại AI</span>
@@ -140,7 +141,7 @@ export function HomePage() {
             <div
               className="grid grid-cols-1 sm:grid-cols-3 gap-0 pt-2"
               data-load
-              style={{ ['--d' as string]: '420ms' }}
+              style={{ ['--d' as string]: '70ms' }}
             >
               <div className="bg-[var(--bin-organic)] text-[var(--bin-organic-ink)] p-6">
                 <p className="t-lead font-bold">Hữu cơ</p>
@@ -158,19 +159,20 @@ export function HomePage() {
           </div>
 
           <div className="lg:col-span-6 flex flex-col gap-2">
-            <figure className="shutter m-0 flex-1 bg-[var(--ink)] flex flex-col">
+            <figure className="shutter m-0 flex-1 bg-[var(--panel-dark)] flex flex-col">
               <div className="relative overflow-clip flex-1 min-h-[260px] sm:min-h-[340px]">
                 <img
                   src={SITE_CONFIG.productPhotoUrl}
-                  alt="Nguyên mẫu thực tế Thùng Rác AI 3 ngăn Hữu cơ xanh lá, Tái chế xanh dương, Rác còn lại xám cùng màn hình QR"
+                  alt={SITE_CONFIG.productPhotoCaption}
                   width={1200}
                   height={900}
                   fetchPriority="high"
                   className="w-full h-full object-cover object-center ambient-drift"
                 />
+                <ConceptRenderBadge visible={SITE_CONFIG.isConceptProductPhoto} />
               </div>
-              <figcaption className="bg-[var(--ink)] text-[var(--paper)] px-6 md:px-8 py-4 t-body font-medium">
-                Nguyên mẫu thực tế 3 ngăn · Camera AI · Màn hình QR 10s
+              <figcaption className="bg-[var(--panel-dark)] text-[var(--panel-dark-ink)] px-6 md:px-8 py-4 t-body font-medium">
+                {SITE_CONFIG.productPhotoCaption}
               </figcaption>
             </figure>
 
@@ -191,7 +193,7 @@ export function HomePage() {
                 </div>
                 <Link
                   to="/hoat-dong"
-                  className="t-body font-semibold text-[var(--accent)] mt-3 inline-flex items-center gap-1.5 hover:underline no-underline"
+                  className="t-body font-semibold text-[var(--accent-text)] mt-3 inline-flex items-center gap-1.5 hover:underline no-underline"
                 >
                   <span>Xem 5 giai đoạn</span>
                   <ArrowRight size={16} />
@@ -208,21 +210,30 @@ export function HomePage() {
           <h2 className="t-head lg:col-span-6 text-[var(--ink)]">
             Thực trạng rác thải 2025
           </h2>
-          <p className="t-body lg:col-span-6 max-w-none text-[var(--ink)]">
+          <p className="t-body lg:col-span-6 max-w-none text-[var(--body)]">
             Số liệu tổng hợp từ Cục Môi trường (Bộ Nông nghiệp và Môi trường) cho thấy lượng rác phát sinh lớn nhưng hạ tầng phân loại sau thu gom còn nhiều điểm nghẽn.
           </p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-2">
-          <figure className="m-0 lg:col-span-6 overflow-clip bg-[var(--surface)] min-h-[300px] lg:min-h-[460px]">
-            <img
-              src={SITE_CONFIG.usagePhotoUrl}
-              alt="Sinh viên trải nghiệm bỏ chai nhựa vào ngăn Tái chế xanh dương của Thùng Rác AI trong sân trường"
-              width={1200}
-              height={900}
-              loading="lazy"
-              className="w-full h-full object-cover object-center drift-photo"
-            />
+          <figure className="m-0 lg:col-span-6 overflow-clip bg-[var(--surface)] min-h-[300px] lg:min-h-[460px] flex flex-col">
+            <div className="relative flex-1 overflow-clip">
+              <img
+                src={SITE_CONFIG.usagePhotoUrl}
+                alt={SITE_CONFIG.usagePhotoCaption}
+                width={1200}
+                height={900}
+                loading="lazy"
+                className="w-full h-full object-cover object-center drift-photo"
+              />
+              <ConceptRenderBadge
+                visible={SITE_CONFIG.isConceptUsagePhoto}
+                label="Concept Render · Minh họa AI"
+              />
+            </div>
+            <figcaption className="bg-[var(--panel-dark)] text-[var(--panel-dark-ink)] px-6 py-3.5 t-small">
+              {SITE_CONFIG.usagePhotoCaption}
+            </figcaption>
           </figure>
 
           <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -230,10 +241,11 @@ export function HomePage() {
               <div
                 key={stat.figure}
                 data-reveal-tile
+                data-dark-panel={idx === 2 ? '' : undefined}
                 style={{
                   backgroundColor: stat.bgVar,
                   color: stat.inkVar,
-                  ['--rd' as string]: `${idx * 70}ms`,
+                  ['--rd' as string]: `${idx * 45}ms`,
                 }}
                 className={`p-6 md:p-8 flex flex-col justify-between min-h-[220px] ${
                   idx === 2 ? 'sm:col-span-2' : ''
@@ -259,7 +271,7 @@ export function HomePage() {
           <h2 className="t-head lg:col-span-6 text-[var(--ink)]">
             Cấu trúc ba ngăn tách biệt
           </h2>
-          <p className="t-body lg:col-span-6 max-w-none text-[var(--ink)]">
+          <p className="t-body lg:col-span-6 max-w-none text-[var(--body)]">
             Từ buổi họp nhóm lần 3, Nhóm 06 đã loại bỏ sự chồng lấn giữa “Nhựa” và “Tái chế” để giữ đúng 3 ngăn rõ ràng, khớp với đơn vị thu gom tại trường học.
           </p>
         </div>
@@ -271,6 +283,7 @@ export function HomePage() {
               <button
                 key={panel.id}
                 type="button"
+                data-dark-panel={panel.id === 'safety' ? '' : undefined}
                 onClick={() => setActivePanelId(panel.id)}
                 aria-expanded={isActive}
                 style={{
@@ -332,7 +345,7 @@ export function HomePage() {
                 <div
                   key={mod.name}
                   data-reveal-tile
-                  style={{ ['--rd' as string]: `${idx * 60}ms` }}
+                  style={{ ['--rd' as string]: `${idx * 45}ms` }}
                   className={`p-6 md:p-8 grid grid-cols-1 md:grid-cols-12 gap-4 items-baseline ${
                     idx % 2 === 0 ? 'bg-[var(--paper)]' : 'bg-[var(--surface)]'
                   }`}
@@ -340,17 +353,17 @@ export function HomePage() {
                   <h3 className="md:col-span-5 t-lead font-bold text-[var(--ink)]">
                     {mod.name}
                   </h3>
-                  <p className="md:col-span-7 t-body text-[var(--ink)]">{mod.detail}</p>
+                  <p className="md:col-span-7 t-body text-[var(--body)]">{mod.detail}</p>
                 </div>
               ))}
             </div>
 
-            <div className="bg-[var(--ink)] text-[var(--paper)] p-6 md:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+            <div className="bg-[var(--panel-dark)] text-[var(--panel-dark-ink)] p-6 md:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
               <div>
                 <h3 className="t-lead font-bold">
                   Kiểm thử trực tiếp quy trình 3 bước
                 </h3>
-                <p className="t-body text-[#cbd6df] mt-2">
+                <p className="t-body text-[var(--panel-dark-muted)] mt-2">
                   Thử với các mẫu rác thật như chai nhựa, vỏ chuối, hộp xốp bẩn hay pin cũ để kiểm tra Camera AI và màn hình QR.
                 </p>
               </div>
@@ -390,10 +403,11 @@ export function HomePage() {
                 key={member.id}
                 to={`/thanh-vien/${member.id}`}
                 data-reveal-tile
-                style={{ ['--rd' as string]: `${idx * 60}ms` }}
+                style={{ ['--rd' as string]: `${idx * 40}ms` }}
                 className="group no-underline flex flex-col"
               >
                 <div
+                  data-portrait-tile
                   className="aspect-[4/5] w-full overflow-clip flex flex-col justify-between p-6 transition-transform duration-300 group-hover:-translate-y-1"
                   style={{
                     backgroundColor: member.tileBg,
@@ -425,7 +439,7 @@ export function HomePage() {
                 </div>
 
                 <div className="pt-3 flex flex-col gap-1">
-                  <p className="t-body font-bold text-[var(--ink)] group-hover:text-[var(--accent)] transition-colors">
+                  <p className="t-body font-bold text-[var(--ink)] group-hover:text-[var(--accent-text)] transition-colors">
                     {member.name}
                   </p>
                   <p className="t-small text-[var(--muted)]">{member.roleTitle}</p>
@@ -441,7 +455,7 @@ export function HomePage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-8 items-end">
           <div className="lg:col-span-6">
             <h2 className="t-head text-[var(--ink)]">Hoạt động nhóm và minh chứng</h2>
-            <p className="t-body text-[var(--ink)] mt-3">
+            <p className="t-body text-[var(--body)] mt-3">
               Toàn bộ 3 biên bản họp tuần, bảng tiến độ 5 giai đoạn và ảnh thực tế quá trình vẽ mindmap tại khu tự học.
             </p>
           </div>
@@ -468,8 +482,8 @@ export function HomePage() {
                 className="w-full h-full object-cover drift-photo"
               />
             </div>
-            <figcaption className="p-6 t-body text-[var(--ink)]">
-              <span className="font-bold">{EVIDENCE_GALLERY[0].tag}: </span>
+            <figcaption className="p-6 t-body text-[var(--body)]">
+              <span className="font-bold text-[var(--ink)]">{EVIDENCE_GALLERY[0].tag}: </span>
               <span>{EVIDENCE_GALLERY[0].caption}</span>
             </figcaption>
           </figure>
@@ -485,8 +499,8 @@ export function HomePage() {
                 className="w-full h-full object-cover drift-photo"
               />
             </div>
-            <figcaption className="p-6 t-body text-[var(--ink)]">
-              <span className="font-bold">{EVIDENCE_GALLERY[4].tag}: </span>
+            <figcaption className="p-6 t-body text-[var(--body)]">
+              <span className="font-bold text-[var(--ink)]">{EVIDENCE_GALLERY[4].tag}: </span>
               <span>{EVIDENCE_GALLERY[4].caption}</span>
             </figcaption>
           </figure>
@@ -502,8 +516,8 @@ export function HomePage() {
                 className="w-full h-full object-cover drift-photo"
               />
             </div>
-            <figcaption className="p-6 t-body text-[var(--ink)]">
-              <span className="font-bold">{EVIDENCE_GALLERY[2].tag}: </span>
+            <figcaption className="p-6 t-body text-[var(--body)]">
+              <span className="font-bold text-[var(--ink)]">{EVIDENCE_GALLERY[2].tag}: </span>
               <span>{EVIDENCE_GALLERY[2].caption}</span>
             </figcaption>
           </figure>
@@ -524,13 +538,13 @@ export function HomePage() {
                 <p className="t-lead font-bold text-[var(--ink)]">
                   {EVIDENCE_GALLERY[5].tag}
                 </p>
-                <p className="t-body text-[var(--ink)] mt-2">
+                <p className="t-body text-[var(--body)] mt-2">
                   {EVIDENCE_GALLERY[5].caption}
                 </p>
               </div>
               <Link
                 to="/hoat-dong#bien-ban"
-                className="t-body font-semibold text-[var(--accent)] hover:underline inline-flex items-center gap-1.5"
+                className="t-body font-semibold text-[var(--accent-text)] hover:underline inline-flex items-center gap-1.5"
               >
                 <span>Mở 3 biên bản họp PDF</span>
                 <ArrowRight size={16} />

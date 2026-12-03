@@ -12,7 +12,7 @@ export function Footer() {
             <p className="t-lead text-[var(--ink)] font-medium">
               Đồ án môn {SITE_CONFIG.course} ({SITE_CONFIG.semester}) về mô hình Thùng Rác AI 3 ngăn kèm điểm thưởng QR.
             </p>
-            <p className="t-body text-[var(--ink)] mt-6">
+            <p className="t-body text-[var(--body)] mt-6">
               {SITE_CONFIG.university} · {SITE_CONFIG.faculty} · GVHD {SITE_CONFIG.instructor}
             </p>
           </div>
@@ -61,7 +61,7 @@ export function Footer() {
                 href={SITE_CONFIG.reportPdfUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="font-semibold text-[var(--accent)] hover:underline"
+                className="font-semibold text-[var(--accent-text)] hover:underline"
               >
                 Mở Cuốn báo cáo PDF
               </a>
@@ -77,21 +77,21 @@ export function Footer() {
 
         {/* Lower row: large mark tile + accent action tile */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-2">
-          <div className="md:col-span-8 bg-[var(--ink)] text-[var(--paper)] p-6 md:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6 min-h-[180px]">
+          <div className="md:col-span-8 bg-[var(--panel-dark)] text-[var(--panel-dark-ink)] p-6 md:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6 min-h-[180px]">
             <div className="flex items-center gap-5">
               <img
                 src={SITE_CONFIG.logoUrl}
                 alt="Biểu tượng Nhóm 06 - 3667"
                 width={84}
                 height={84}
-                className="h-20 w-20 object-contain bg-[var(--paper)] shrink-0"
+                className="h-20 w-20 object-contain bg-white rounded-[4px] shrink-0"
                 loading="lazy"
               />
               <div>
                 <p className="t-head tracking-[-0.03em] leading-none">
                   NHÓM 06 · 3667
                 </p>
-                <p className="t-body text-[#cbd6df] mt-2">
+                <p className="t-body text-[var(--panel-dark-muted)] mt-2">
                   Ba sáu sáu bảy · Thời gian thực hiện {SITE_CONFIG.projectWindow}
                 </p>
               </div>

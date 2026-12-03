@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Mail } from 'lucide-react';
 import { SITE_CONFIG, TEAM_MEMBERS } from '../data/projectData';
+import { ConceptRenderBadge } from '../components/ConceptRenderBadge';
 import { useReveal } from '../hooks/useReveal';
 
 export function MemberDetailPage() {
@@ -25,7 +26,7 @@ export function MemberDetailPage() {
         <div className="bg-[var(--surface)] px-5 py-4 flex flex-wrap items-center justify-between gap-4">
           <Link
             to="/thanh-vien"
-            className="t-small font-semibold text-[var(--ink)] hover:text-[var(--accent)] inline-flex items-center gap-2 no-underline"
+            className="t-small font-semibold text-[var(--ink)] hover:text-[var(--accent-text)] inline-flex items-center gap-2 no-underline"
           >
             <ArrowLeft size={16} />
             <span>Quay lại danh sách Nhóm 06</span>
@@ -55,7 +56,10 @@ export function MemberDetailPage() {
           {/* Left Portrait Slot */}
           <div className="lg:col-span-4 flex flex-col gap-2">
             <div
-              className="aspect-[4/5] w-full p-7 flex flex-col justify-between"
+              data-portrait-tile
+              className={`aspect-[4/5] w-full flex flex-col justify-between ${
+                member.avatarUrl ? 'p-0 overflow-clip' : 'p-7'
+              }`}
               style={{
                 backgroundColor: member.tileBg,
                 color: member.tileInk,
@@ -110,10 +114,13 @@ export function MemberDetailPage() {
               <p className="t-small font-semibold text-[var(--muted)]">Thông tin liên hệ</p>
               <a
                 href={`mailto:${member.email}`}
-                className="t-body font-semibold text-[var(--ink)] hover:text-[var(--accent)] inline-flex items-center gap-2 break-all"
+                title={member.email}
+                className="max-w-full min-w-0 font-semibold text-[var(--ink)] hover:text-[var(--accent-text)] inline-flex items-center gap-2 no-underline"
               >
                 <Mail size={18} className="shrink-0" />
-                <span>{member.email}</span>
+                <span className="min-w-0 truncate text-xs sm:text-sm font-mono" /* taste-skill-ignore */>
+                  {member.email}
+                </span>
               </a>
               <p className="t-small text-[var(--muted)]">
                 {SITE_CONFIG.faculty} · {SITE_CONFIG.university}
@@ -132,16 +139,16 @@ export function MemberDetailPage() {
                 </span>
               </h1>
               <p
-                className="text-[1.375rem] font-semibold text-[var(--accent)] mt-3"
+                className="text-[1.375rem] font-semibold text-[var(--accent-text)] mt-3"
                 data-load
-                style={{ ['--d' as string]: '180ms' }}
+                style={{ ['--d' as string]: '40ms' }}
               >
                 {member.roleTitle}
               </p>
               <p
-                className="t-lead text-[var(--ink)] mt-4"
+                className="t-lead text-[var(--body)] mt-4"
                 data-load
-                style={{ ['--d' as string]: '260ms' }}
+                style={{ ['--d' as string]: '65ms' }}
               >
                 {member.bio}
               </p>
@@ -171,7 +178,7 @@ export function MemberDetailPage() {
                 {member.timelineTasks.map((item) => (
                   <div key={item.phase} className="bg-[var(--bg)] p-5 flex flex-col justify-between gap-2">
                     <div>
-                      <p className="t-small font-semibold text-[var(--accent)] tabular">
+                      <p className="t-small font-semibold text-[var(--accent-text)] tabular">
                         {item.period}
                       </p>
                       <h3 className="text-[1.125rem] font-bold text-[var(--ink)] mt-1">
@@ -192,14 +199,14 @@ export function MemberDetailPage() {
       {/* Meeting Evaluation & Group Collaboration Proof */}
       <section className="page-wrap py-10 md:py-14" data-reveal>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-2">
-          <div className="lg:col-span-6 bg-[var(--ink)] text-[var(--paper)] p-6 sm:p-8 flex flex-col justify-between gap-6">
+          <div className="lg:col-span-6 bg-[var(--panel-dark)] text-[var(--panel-dark-ink)] p-6 sm:p-8 flex flex-col justify-between gap-6">
             <div>
               <h2 className="text-[1.75rem] font-bold">
                 Ghi nhận từ biên bản họp nhóm
               </h2>
               <ul className="list-none m-0 p-0 flex flex-col gap-4 mt-5">
                 {member.meetingHighlights.map((note) => (
-                  <li key={note} className="bg-white/10 p-4 t-body">
+                  <li key={note} className="bg-[var(--panel-dark-soft)] p-4 t-body">
                     {note}
                   </li>
                 ))}
@@ -212,7 +219,7 @@ export function MemberDetailPage() {
               </Link>
               <Link
                 to={`/thanh-vien/${nextMember.id}`}
-                className="text-[1rem] font-semibold text-white hover:underline inline-flex items-center gap-1.5 no-underline"
+                className="text-[1rem] font-semibold text-[var(--panel-dark-ink)] hover:underline inline-flex items-center gap-1.5 no-underline"
               >
                 <span>Thành viên tiếp theo: {nextMember.shortName}</span>
                 <ArrowRight size={16} />
@@ -241,15 +248,16 @@ export function MemberDetailPage() {
                 className="w-full h-full object-cover"
               />
             </figure>
-            <figure className="m-0 col-span-2 overflow-clip bg-[var(--surface)] aspect-[16/9]">
+            <figure className="m-0 col-span-2 relative overflow-clip bg-[var(--surface)] aspect-[16/9]">
               <img
                 src={SITE_CONFIG.productPhotoUrl}
-                alt="Nguyên mẫu Thùng Rác AI của Nhóm 06"
+                alt={SITE_CONFIG.productPhotoCaption}
                 width={1200}
                 height={675}
                 loading="lazy"
                 className="w-full h-full object-cover"
               />
+              <ConceptRenderBadge visible={SITE_CONFIG.isConceptProductPhoto} />
             </figure>
           </div>
         </div>

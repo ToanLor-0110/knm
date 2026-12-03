@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Download, ExternalLink, FileText } from 'lucide-react';
 import {
   EVIDENCE_GALLERY,
@@ -40,15 +41,15 @@ export function ActivitiesPage() {
                 </span>
               </h1>
               <p
-                className="t-lead text-[var(--ink)] mt-5"
+                className="t-lead text-[var(--body)] mt-5"
                 data-load
-                style={{ ['--d' as string]: '220ms' }}
+                style={{ ['--d' as string]: '45ms' }}
               >
                 Theo dõi lộ trình 50 ngày ({SITE_CONFIG.projectWindow}) qua 5 giai đoạn từ Biểu đồ Gantt, kèm toàn văn 3 biên bản PDF và ảnh minh chứng thực tế.
               </p>
             </div>
 
-            <div className="flex flex-wrap gap-3" data-load style={{ ['--d' as string]: '320ms' }}>
+            <div className="flex flex-wrap gap-3" data-load style={{ ['--d' as string]: '70ms' }}>
               <a
                 href={SITE_CONFIG.reportPdfUrl}
                 target="_blank"
@@ -58,9 +59,9 @@ export function ActivitiesPage() {
                 <FileText size={17} />
                 <span>Mở Cuốn báo cáo ý tưởng PDF</span>
               </a>
-              <a href="#bien-ban" className="btn-secondary">
+              <Link to="/hoat-dong#bien-ban" className="btn-secondary">
                 <span>Xem 3 biên bản họp</span>
-              </a>
+              </Link>
             </div>
           </div>
 
@@ -150,7 +151,7 @@ export function ActivitiesPage() {
                   </span>
                 </div>
 
-                <p className="t-body text-[var(--ink)] mb-5">{phase.summary}</p>
+                <p className="t-body text-[var(--body)] mb-5">{phase.summary}</p>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                   {visibleTasks.map((task) => (
@@ -162,7 +163,7 @@ export function ActivitiesPage() {
                         <p className="t-body font-semibold text-[var(--ink)]">
                           {task.task}
                         </p>
-                        <span className="t-body font-bold tabular text-[var(--accent)] shrink-0">
+                        <span className="t-body font-bold tabular text-[var(--accent-text)] shrink-0">
                           {task.pct}%
                         </span>
                       </div>
@@ -227,24 +228,24 @@ export function ActivitiesPage() {
                 </div>
 
                 {/* Right: Structured Meeting Minutes */}
-                <div className="lg:col-span-7 flex flex-col justify-between gap-4">
+                <div className="lg:col-span-7 min-w-0 flex flex-col justify-between gap-4">
                   <div>
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <h3 className="text-[1.625rem] font-bold text-[var(--ink)]">
                         {meeting.label} · {meeting.date}
                       </h3>
-                      <span className="t-small font-semibold text-[var(--accent)] tabular">
+                      <span className="t-small font-semibold text-[var(--accent-text)] tabular">
                         {meeting.timeRange}
                       </span>
                     </div>
                     <p className="t-small text-[var(--muted)] mt-1">{meeting.location}</p>
-                    <p className="t-body text-[var(--ink)] mt-3">{meeting.summary}</p>
+                    <p className="t-body text-[var(--body)] mt-3">{meeting.summary}</p>
 
                     <div className="mt-4 bg-[var(--surface)] p-4">
                       <p className="t-small font-bold text-[var(--ink)] mb-1.5">
                         Mục tiêu buổi họp
                       </p>
-                      <ul className="list-disc pl-5 m-0 flex flex-col gap-1 t-small text-[var(--ink)]">
+                      <ul className="list-disc pl-5 m-0 flex flex-col gap-1 t-small text-[var(--body)]">
                         {meeting.goals.map((g) => (
                           <li key={g}>{g}</li>
                         ))}
@@ -252,8 +253,8 @@ export function ActivitiesPage() {
                     </div>
                   </div>
 
-                  <div className="overflow-x-auto">
-                    <table className="knm-table w-full text-left border-collapse text-[0.875rem]">
+                  <div className="w-full overflow-x-auto">
+                    <table className="knm-table w-full min-w-[540px] text-left border-collapse text-[0.875rem]">
                       <thead>
                         <tr>
                           <th className="py-2 pr-3 font-bold">Phụ trách</th>

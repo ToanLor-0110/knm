@@ -26,15 +26,15 @@ export function MembersPage() {
                 </span>
               </h1>
               <p
-                className="t-lead text-[var(--ink)] mt-5"
+                className="t-lead text-[var(--body)] mt-5"
                 data-load
-                style={{ ['--d' as string]: '220ms' }}
+                style={{ ['--d' as string]: '45ms' }}
               >
                 Năm sinh viên Khoa Công nghệ Thông tin (lớp 26C01) phối hợp từ ý tưởng mindmap, phần cứng AI đến hậu kỳ và báo cáo tổng kết.
               </p>
             </div>
 
-            <div className="flex flex-wrap gap-3" data-load style={{ ['--d' as string]: '320ms' }}>
+            <div className="flex flex-wrap gap-3" data-load style={{ ['--d' as string]: '70ms' }}>
               <Link to="/hop-dong" className="btn-primary">
                 <span>Hợp đồng & Quy tắc nhóm</span>
                 <ArrowRight size={17} />
@@ -45,7 +45,7 @@ export function MembersPage() {
             </div>
           </div>
 
-          <figure className="shutter m-0 lg:col-span-4 bg-[var(--ink)] flex flex-col">
+          <figure className="shutter m-0 lg:col-span-4 bg-[var(--panel-dark)] flex flex-col">
             <div className="flex-1 overflow-clip min-h-[240px]">
               <img
                 src="./assets/mindmap-1.jpg"
@@ -56,7 +56,7 @@ export function MembersPage() {
                 className="w-full h-full object-cover"
               />
             </div>
-            <figcaption className="bg-[var(--ink)] text-[var(--paper)] px-5 py-3.5 t-small">
+            <figcaption className="bg-[var(--panel-dark)] text-[var(--panel-dark-ink)] px-5 py-3.5 t-small">
               Nhóm “{SITE_CONFIG.groupName}” · {SITE_CONFIG.location}
             </figcaption>
           </figure>
@@ -72,7 +72,7 @@ export function MembersPage() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {TEAM_MEMBERS.map((member, idx) => {
             const initials = member.name
               .split(' ')
@@ -85,12 +85,19 @@ export function MembersPage() {
               <article
                 key={member.id}
                 data-reveal-tile
-                style={{ ['--rd' as string]: `${idx * 65}ms` }}
-                className="bg-[var(--paper)] flex flex-col justify-between"
+                style={{ ['--rd' as string]: `${idx * 40}ms` }}
+                className={`bg-[var(--paper)] flex flex-col justify-between min-w-0 ${
+                  member.isLeader ? 'md:col-span-2' : ''
+                }`}
               >
-                <div className="grid grid-cols-12">
+                <div className="grid grid-cols-1 sm:grid-cols-12 flex-1">
                   <div
-                    className="col-span-5 aspect-[4/5] flex flex-col justify-between p-4"
+                    data-portrait-tile
+                    className={`sm:col-span-4 sm:aspect-[4/5] flex sm:flex-col items-center sm:items-start justify-between gap-4 ${
+                      member.avatarUrl
+                        ? 'p-0 overflow-clip max-h-72 sm:max-h-none'
+                        : 'p-4 sm:p-5'
+                    }`}
                     style={{
                       backgroundColor: member.tileBg,
                       color: member.tileInk,
@@ -112,7 +119,7 @@ export function MembersPage() {
                           width={120}
                           height={72}
                           aria-hidden="true"
-                          className="w-20 h-auto"
+                          className="w-16 sm:w-20 h-auto shrink-0"
                         >
                           <text
                             x="0"
@@ -126,7 +133,7 @@ export function MembersPage() {
                             {initials}
                           </text>
                         </svg>
-                        <div className="flex flex-col gap-0.5">
+                        <div className="flex flex-col text-right sm:text-left gap-0.5">
                           <span className="t-body font-semibold">
                             {member.isLeader ? 'Nhóm trưởng' : 'Thành viên'}
                           </span>
@@ -136,36 +143,39 @@ export function MembersPage() {
                     )}
                   </div>
 
-                  <div className="col-span-7 p-5 flex flex-col justify-between gap-3">
-                    <div>
+                  <div className="sm:col-span-8 min-w-0 p-5 sm:p-6 flex flex-col justify-between gap-4">
+                    <div className="min-w-0">
                       <h3 className="text-[1.25rem] font-bold leading-snug text-[var(--ink)]">
                         {member.name}
                       </h3>
-                      <p className="t-small font-semibold text-[var(--accent)] mt-1">
+                      <p className="t-small font-semibold text-[var(--accent-text)] mt-1">
                         {member.roleTitle}
                       </p>
-                      <p className="t-small text-[var(--muted)] mt-2 line-clamp-3">
+                      <p className="t-small text-[var(--muted)] mt-2.5 leading-relaxed line-clamp-4 sm:line-clamp-3 md:line-clamp-4">
                         {member.bio}
                       </p>
                     </div>
 
                     <a
                       href={`mailto:${member.email}`}
-                      className="t-small text-[var(--ink)] inline-flex items-center gap-1.5 break-all hover:text-[var(--accent)]"
+                      title={member.email}
+                      className="max-w-full min-w-0 text-[var(--ink)] inline-flex items-center gap-1.5 hover:text-[var(--accent-text)] no-underline"
                     >
                       <Mail size={14} className="shrink-0" />
-                      <span>{member.email}</span>
+                      <span className="min-w-0 truncate text-[11px] sm:text-xs font-mono" /* taste-skill-ignore */>
+                        {member.email}
+                      </span>
                     </a>
                   </div>
                 </div>
 
-                <div className="bg-[var(--surface)] px-5 py-3.5 flex items-center justify-between">
+                <div className="bg-[var(--surface)] px-5 py-3.5 flex items-center justify-between gap-3">
                   <span className="t-small text-[var(--muted)] tabular">
                     {member.timelineTasks.length} giai đoạn phụ trách
                   </span>
                   <Link
                     to={`/thanh-vien/${member.id}`}
-                    className="t-small font-semibold text-[var(--ink)] hover:text-[var(--accent)] inline-flex items-center gap-1.5 no-underline"
+                    className="t-small font-semibold text-[var(--ink)] hover:text-[var(--accent-text)] inline-flex items-center gap-1.5 no-underline shrink-0"
                   >
                     <span>Xem hồ sơ chi tiết</span>
                     <ArrowRight size={15} />
@@ -186,36 +196,59 @@ export function MembersPage() {
           </p>
         </div>
 
-        <div className="bg-[var(--paper)] p-5 md:p-7 overflow-x-auto">
-          <table className="knm-table w-full text-left border-collapse">
-            <thead>
-              <tr>
-                <th className="py-3 pr-4 font-bold">Thành viên</th>
-                <th className="py-3 px-4 font-bold">MSSV</th>
-                <th className="py-3 px-4 font-bold">Ý tưởng & Cải tiến</th>
-                <th className="py-3 px-4 font-bold">Prototype & Video</th>
-                <th className="py-3 pl-4 font-bold">Báo cáo & Slide</th>
-              </tr>
-            </thead>
-            <tbody>
-              {TEAM_MEMBERS.map((member) => (
-                <tr key={member.id}>
-                  <td className="py-3.5 pr-4 font-semibold whitespace-nowrap">
-                    <Link
-                      to={`/thanh-vien/${member.id}`}
-                      className="text-[var(--ink)] hover:text-[var(--accent)] no-underline"
-                    >
-                      {member.name}
-                    </Link>
-                  </td>
-                  <td className="py-3.5 px-4 tabular text-[var(--muted)]">{member.mssv}</td>
-                  <td className="py-3.5 px-4 t-small">{member.timelineTasks[1]?.tasks}</td>
-                  <td className="py-3.5 px-4 t-small">{member.timelineTasks[2]?.tasks}</td>
-                  <td className="py-3.5 pl-4 t-small">{member.timelineTasks[3]?.tasks}</td>
+        <div className="bg-[var(--paper)] rounded-xl p-4 sm:p-5 md:p-7 min-w-0">
+          <p className="t-small text-[var(--muted)] mb-2.5 md:hidden">
+            Vuốt ngang để xem đầy đủ các cột phân công của 5 thành viên.
+          </p>
+          <div className="w-full overflow-x-auto rounded-xl">
+            <table className="knm-table w-full min-w-[640px] text-left border-collapse">
+              <thead>
+                <tr>
+                  <th className="px-3 py-2.5 sm:px-4 sm:py-3 text-xs sm:text-sm font-bold whitespace-nowrap">
+                    Thành viên
+                  </th>
+                  <th className="px-3 py-2.5 sm:px-4 sm:py-3 text-xs sm:text-sm font-bold whitespace-nowrap">
+                    MSSV
+                  </th>
+                  <th className="px-3 py-2.5 sm:px-4 sm:py-3 text-xs sm:text-sm font-bold">
+                    Ý tưởng & Cải tiến
+                  </th>
+                  <th className="px-3 py-2.5 sm:px-4 sm:py-3 text-xs sm:text-sm font-bold">
+                    Prototype & Video
+                  </th>
+                  <th className="px-3 py-2.5 sm:px-4 sm:py-3 text-xs sm:text-sm font-bold">
+                    Báo cáo & Slide
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {TEAM_MEMBERS.map((member) => (
+                  <tr key={member.id}>
+                    <td className="px-3 py-2.5 sm:px-4 sm:py-3 text-xs sm:text-sm font-semibold whitespace-nowrap">
+                      <Link
+                        to={`/thanh-vien/${member.id}`}
+                        className="text-[var(--ink)] hover:text-[var(--accent-text)] no-underline"
+                      >
+                        {member.name}
+                      </Link>
+                    </td>
+                    <td className="px-3 py-2.5 sm:px-4 sm:py-3 text-xs sm:text-sm tabular whitespace-nowrap text-[var(--muted)]">
+                      {member.mssv}
+                    </td>
+                    <td className="px-3 py-2.5 sm:px-4 sm:py-3 text-xs sm:text-sm">
+                      {member.timelineTasks[1]?.tasks}
+                    </td>
+                    <td className="px-3 py-2.5 sm:px-4 sm:py-3 text-xs sm:text-sm">
+                      {member.timelineTasks[2]?.tasks}
+                    </td>
+                    <td className="px-3 py-2.5 sm:px-4 sm:py-3 text-xs sm:text-sm">
+                      {member.timelineTasks[3]?.tasks}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       </section>
     </main>

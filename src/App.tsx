@@ -1,4 +1,5 @@
-import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { HashRouter, Route, Routes } from 'react-router-dom';
+import { ThemeProvider } from './context/ThemeContext';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { ScrollToTop } from './components/ScrollToTop';
@@ -8,27 +9,30 @@ import { MemberDetailPage } from './pages/MemberDetailPage';
 import { ProductPage } from './pages/ProductPage';
 import { ActivitiesPage } from './pages/ActivitiesPage';
 import { ContractPage } from './pages/ContractPage';
+import { NotFoundPage } from './pages/NotFoundPage';
 
 export function App() {
   return (
-    <HashRouter>
-      <ScrollToTop />
-      <div className="min-h-svh flex flex-col bg-[var(--bg)] text-[var(--ink)]">
-        <Navbar />
-        <div className="flex-1">
-          <Routes>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/thanh-vien" element={<MembersPage />} />
-            <Route path="/thanh-vien/:id" element={<MemberDetailPage />} />
-            <Route path="/san-pham" element={<ProductPage />} />
-            <Route path="/hoat-dong" element={<ActivitiesPage />} />
-            <Route path="/hop-dong" element={<ContractPage />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+    <ThemeProvider>
+      <HashRouter>
+        <ScrollToTop />
+        <div className="min-h-svh flex flex-col bg-[var(--bg)] text-[var(--ink)]">
+          <Navbar />
+          <div className="flex-1 min-w-0">
+            <Routes>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/thanh-vien" element={<MembersPage />} />
+              <Route path="/thanh-vien/:id" element={<MemberDetailPage />} />
+              <Route path="/san-pham" element={<ProductPage />} />
+              <Route path="/hoat-dong" element={<ActivitiesPage />} />
+              <Route path="/hop-dong" element={<ContractPage />} />
+              <Route path="*" element={<NotFoundPage />} />
+            </Routes>
+          </div>
+          <Footer />
         </div>
-        <Footer />
-      </div>
-    </HashRouter>
+      </HashRouter>
+    </ThemeProvider>
   );
 }
 

@@ -10,22 +10,57 @@
 
   html {
     background-color: var(--bg);
-    color: var(--ink);
+    color: var(--body);
     font-family: var(--font-text);
     font-size: 16px;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
     scroll-behavior: smooth;
+    overflow-x: clip;
+    scrollbar-color: var(--ui-control) var(--bg);
   }
 
   body {
     margin: 0;
     background-color: var(--bg);
-    color: var(--ink);
+    color: var(--body);
     font-size: var(--step-body);
     line-height: 1.5;
     font-kerning: normal;
     overflow-x: clip;
+    transition: background-color 200ms ease, color 150ms ease;
+  }
+
+  input,
+  textarea,
+  select {
+    background-color: var(--paper);
+    color: var(--ink);
+    border-color: var(--ui-control);
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--muted);
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--bg);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--ui-control);
+    border: 2px solid var(--bg);
+    border-radius: 999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--muted);
   }
 
   ::selection {
@@ -34,7 +69,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--accent-text);
     outline-offset: 2px;
   }
 
@@ -63,6 +98,10 @@
     text-underline-offset: 0.18em;
     text-decoration-thickness: 0.07em;
   }
+
+  [id] {
+    scroll-margin-top: 5.5rem;
+  }
 }
 
 @layer components {
@@ -77,8 +116,12 @@
   .t-display {
     font-size: var(--step-display);
     font-weight: 700;
-    line-height: 0.94;
+    line-height: 1.06;
     letter-spacing: -0.035em;
+  }
+
+  .t-display.lines {
+    line-height: 1.18;
   }
 
   .t-head {
@@ -142,18 +185,28 @@
     gap: 0.5rem;
     min-height: 46px;
     padding: 0.75rem 1.375rem;
-    background-color: var(--ink);
-    color: var(--paper);
+    background-color: var(--paper);
+    color: var(--ink);
     font-size: var(--step-body);
     font-weight: 600;
     text-decoration: none;
     cursor: pointer;
-    border: 0;
-    transition: transform var(--t-press) var(--ease-out), background-color var(--t-hover) ease;
+    border: 1.5px solid var(--ui-control);
+    transition:
+      transform var(--t-press) var(--ease-out),
+      background-color var(--t-hover) ease,
+      border-color var(--t-hover) ease,
+      color var(--t-hover) ease;
   }
 
   .btn-secondary:active {
     transform: scale(0.97);
+  }
+
+  [data-dark-surface] .btn-secondary {
+    background-color: var(--paper);
+    border-color: var(--paper);
+    color: var(--ink);
   }
 
   .btn-surface {
@@ -169,12 +222,43 @@
     font-weight: 600;
     text-decoration: none;
     cursor: pointer;
-    border: 0;
-    transition: transform var(--t-press) var(--ease-out), background-color var(--t-hover) ease;
+    border: 1px solid transparent;
+    transition:
+      transform var(--t-press) var(--ease-out),
+      background-color var(--t-hover) ease,
+      border-color var(--t-hover) ease,
+      color var(--t-hover) ease;
   }
 
   .btn-surface:active {
     transform: scale(0.97);
+  }
+
+  [data-theme='dark'] .btn-secondary {
+    background-color: var(--surface-alt);
+    border-color: var(--ui-control);
+    color: var(--ink);
+  }
+
+  [data-theme='dark'] .btn-surface {
+    background-color: var(--surface);
+    border-color: var(--ui-border);
+    color: var(--ink);
+  }
+
+  [data-theme='dark'] [data-dark-surface] .btn-secondary {
+    background-color: var(--surface-alt);
+    border-color: var(--ui-control);
+    color: var(--ink);
+  }
+
+  [data-theme='dark'] .shutter,
+  [data-theme='dark'] [data-portrait-tile],
+  [data-theme='dark'] [data-dark-panel],
+  [data-theme='dark'] .bg-\[var\(--panel-dark\)\],
+  [data-theme='dark'] .bg-\[var\(--paper\)\] {
+    outline: 1px solid var(--ui-border);
+    outline-offset: -1px;
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -183,7 +267,27 @@
     }
 
     .btn-secondary:hover {
-      background-color: var(--bin-recycle);
+      background-color: var(--surface);
+      border-color: var(--accent);
+      color: var(--accent-deep);
+    }
+
+    [data-theme='dark'] .btn-secondary:hover {
+      background-color: var(--surface-alt);
+      border-color: var(--accent-text);
+      color: var(--ink);
+    }
+
+    [data-dark-surface] .btn-secondary:hover {
+      background-color: var(--surface);
+      border-color: var(--surface);
+      color: var(--accent-deep);
+    }
+
+    [data-theme='dark'] [data-dark-surface] .btn-secondary:hover {
+      background-color: var(--paper);
+      border-color: var(--accent-text);
+      color: var(--ink);
     }
 
     .btn-surface:hover {
@@ -195,13 +299,15 @@
 /* Signature Motion: Masked Load Line + Shutter Image + Scroll Reveals */
 .lines .line {
   display: block;
-  overflow: clip;
-  padding-bottom: 0.1em;
-  margin-bottom: -0.1em;
+  overflow: hidden;
+  line-height: 1.18;
+  padding-bottom: 0.14em;
+  margin-bottom: -0.06em;
 }
 
 .lines [data-line] {
   display: block;
+  padding-bottom: 0.04em;
 }
 
 .shutter {
@@ -210,7 +316,7 @@
 }
 
 .drift-photo {
-  transition: transform 650ms var(--ease-soft);
+  transition: transform 420ms var(--ease-soft);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -222,30 +328,30 @@
 @media (prefers-reduced-motion: no-preference) {
   .js [data-line] {
     transform: translateY(104%);
-    animation: load-line 780ms var(--ease-expo) forwards;
-    animation-delay: calc(80ms + var(--i, 0) * var(--stagger-line));
+    animation: load-line 300ms var(--ease-expo) forwards;
+    animation-delay: calc(var(--i, 0) * var(--stagger-line));
   }
 
   .js [data-load] {
     opacity: 0;
-    transform: translateY(14px);
-    animation: load-rise 520ms var(--ease-out) forwards;
-    animation-delay: var(--d, 280ms);
+    transform: translateY(10px);
+    animation: load-rise 280ms var(--ease-out) forwards;
+    animation-delay: var(--d, 60ms);
   }
 
   .js .shutter {
     clip-path: inset(0 0 100% 0);
-    animation: shutter-open 950ms var(--ease-in-out) 120ms forwards;
+    animation: shutter-open 340ms var(--ease-out) forwards;
   }
 
   .js .shutter img {
-    transform: scale(1.1);
-    animation: shutter-settle 1100ms var(--ease-expo) 120ms forwards;
+    transform: scale(1.06);
+    animation: shutter-settle 350ms var(--ease-expo) forwards;
   }
 
   .js [data-reveal] {
     opacity: 0;
-    transform: translateY(22px);
+    transform: translateY(14px);
     transition: opacity var(--t-reveal) var(--ease-out), transform var(--t-reveal) var(--ease-expo);
     transition-delay: var(--rd, 0ms);
   }
@@ -257,8 +363,8 @@
 
   .js [data-reveal-tile] {
     opacity: 0;
-    transform: translateY(18px) scale(0.98);
-    transition: opacity 640ms var(--ease-out), transform 680ms var(--ease-expo);
+    transform: translateY(12px) scale(0.985);
+    transition: opacity 320ms var(--ease-out), transform 350ms var(--ease-expo);
     transition-delay: var(--rd, 0ms);
   }
 
@@ -269,6 +375,26 @@
 
   .js .ambient-drift {
     animation: gentle-drift 18s var(--ease-soft) infinite alternate;
+  }
+}
+
+  @media (prefers-reduced-motion: reduce) {
+    body {
+      transition: none;
+    }
+
+    .js [data-line],
+  .js [data-load],
+  .js .shutter,
+  .js .shutter img,
+  .js [data-reveal],
+  .js [data-reveal-tile],
+  .js .ambient-drift {
+    opacity: 1;
+    transform: none;
+    clip-path: none;
+    animation: none;
+    transition: none;
   }
 }
 
@@ -367,12 +493,23 @@ table.knm-table td {
 }
 
 [data-ui] .ui-bin-lid {
-  transform-origin: bottom center;
-  transition: transform 420ms var(--ease-expo), background-color 260ms ease;
+  transform-origin: center bottom;
+  will-change: transform;
+  transition: transform 360ms var(--ease-expo), background-color 220ms ease;
 }
 
 [data-ui] .ui-bin-lid.is-open {
-  transform: perspective(600px) rotateX(-64deg) translateY(-10px);
+  transform: perspective(420px) rotateX(-48deg) translateY(-4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-ui] .ui-bin-lid {
+    transition: none;
+  }
+
+  [data-ui] .ui-bin-lid.is-open {
+    transform: translateY(-3px);
+  }
 }
 
 [data-ui] .ui-fill-bar {

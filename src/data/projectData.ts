@@ -14,7 +14,7 @@ export interface TeamMember {
   email: string;
   roleTitle: string;
   isLeader?: boolean;
-  /** Replace null with './assets/ten-thanh-vien.jpg' when individual portraits are ready */
+  /** Thay null bằng './images/ten-thanh-vien.jpg' khi nhóm gắn ảnh chân dung thật */
   avatarUrl: string | null;
   tileBg: string;
   tileInk: string;
@@ -63,6 +63,7 @@ export interface WasteSampleItem {
   name: string;
   materialNote: string;
   category: BinCategory;
+  rejectTone?: 'negative' | 'warning';
   binLabel: string;
   confidence: number;
   points: number;
@@ -85,15 +86,53 @@ export const SITE_CONFIG = {
   projectWindow: '15/10/2026 – 03/12/2026',
   totalDays: 50,
   location: 'Khu tự học cơ sở Nguyễn Văn Cừ, Q.5, TP.HCM',
-  /** Slot links to be updated by the team once published */
-  youtubeVideoUrl: '',
-  googleDriveUrl: '',
+  /**
+   * Các slot đường dẫn thật dễ cập nhật trước/sau khi nộp:
+   * - youtubeEmbedUrl: Dán link YouTube (watch?v=..., youtu.be/... hoặc embed/...)
+   * - signedContractDriveUrl: Link Google Drive thư mục nhóm & hợp đồng đã ký
+   * - signedContractImageUrl: Đường dẫn ảnh scan hợp đồng (VD: './images/hop-dong-ky.jpg')
+   * - productPhotoUrl / usagePhotoUrl: Thay bằng './images/...' và đặt flag Concept thành false khi có ảnh thật
+   */
+  youtubeEmbedUrl: '',
+  signedContractDriveUrl: '',
+  signedContractImageUrl: '',
   logoUrl: './assets/logo.png',
   productPhotoUrl: './assets/product.jpg',
+  isConceptProductPhoto: true,
+  productPhotoCaption:
+    'Mô hình minh họa thiết kế 3 ngăn AI (Concept Render) · Camera AI · Màn hình QR 10s',
   usagePhotoUrl: './assets/usage.png',
+  isConceptUsagePhoto: true,
+  usagePhotoCaption:
+    'Phối cảnh minh họa quy trình phân loại 3 ngăn kết hợp quét mã QR nhận thưởng (Concept Render)',
   posterUrl: './assets/poster.png',
   reportPdfUrl: './docs/cuon-bao-cao-y-tuong.pdf',
 };
+
+export function toYouTubeEmbedUrl(rawUrl: string): string {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return '';
+  try {
+    const parsed = new URL(trimmed);
+    const host = parsed.hostname.replace(/^www\./, '');
+    if (host === 'youtu.be') {
+      const id = parsed.pathname.slice(1).split('/')[0];
+      return id ? `https://www.youtube.com/embed/${id}` : trimmed;
+    }
+    if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'youtube-nocookie.com') {
+      if (parsed.pathname.startsWith('/embed/')) return trimmed;
+      if (parsed.pathname.startsWith('/shorts/')) {
+        const id = parsed.pathname.split('/shorts/')[1]?.split('/')[0];
+        return id ? `https://www.youtube.com/embed/${id}` : trimmed;
+      }
+      const v = parsed.searchParams.get('v');
+      if (v) return `https://www.youtube.com/embed/${v}`;
+    }
+  } catch {
+    return trimmed;
+  }
+  return trimmed;
+}
 
 export const WASTE_STATISTICS = [
   {
@@ -102,8 +141,8 @@ export const WASTE_STATISTICS = [
     label: 'Lượng chất thải rắn sinh hoạt phát sinh mỗi ngày trên cả nước (năm 2025)',
     detail: 'Khu vực đô thị chiếm khoảng 54% và khu vực nông thôn chiếm khoảng 46%.',
     source: 'Cục Môi trường, Bộ Nông nghiệp và Môi trường',
-    bgVar: 'var(--bin-organic)',
-    inkVar: 'var(--bin-organic-ink)',
+    bgVar: 'var(--bin-organic-soft)',
+    inkVar: 'var(--bin-organic-deep)',
   },
   {
     figure: '60%',
@@ -111,8 +150,8 @@ export const WASTE_STATISTICS = [
     label: 'Tỷ lệ rác thải sinh hoạt vẫn đang xử lý bằng hình thức chôn lấp',
     detail: 'Đốt rác phát điện mới đạt khoảng 15%, phần lớn rác phân loại chưa đồng bộ đầu ra.',
     source: 'Báo Tuổi Trẻ (số liệu cuối năm 2025)',
-    bgVar: 'var(--bin-recycle)',
-    inkVar: 'var(--bin-recycle-ink)',
+    bgVar: 'var(--bin-recycle-soft)',
+    inkVar: 'var(--bin-recycle-deep)',
   },
   {
     figure: '3',
@@ -120,8 +159,8 @@ export const WASTE_STATISTICS = [
     label: 'Cấu trúc phân tách rõ ràng: Hữu cơ, Tái chế được tiếp nhận, Rác còn lại',
     detail: 'Thay thế mô hình ngăn chồng lấn bằng định hướng trực quan kèm mã QR khuyến khích.',
     source: 'Phân tích nguyên mẫu Nhóm 06',
-    bgVar: 'var(--ink)',
-    inkVar: 'var(--paper)',
+    bgVar: 'var(--panel-dark)',
+    inkVar: 'var(--panel-dark-ink)',
   },
 ];
 
@@ -173,8 +212,8 @@ export const TEAM_MEMBERS: TeamMember[] = [
     avatarUrl: null,
     tileBg: '#147b43',
     tileInk: '#ffffff',
-    badgeSoft: '#e4f3ea',
-    badgeInk: '#0b4525',
+    badgeSoft: 'var(--bin-organic-soft)',
+    badgeInk: 'var(--bin-organic-deep)',
     bio: 'Điều phối tiến độ chung của Nhóm 06 qua 5 giai đoạn, trực tiếp phác thảo sơ đồ tư duy gốc, xây dựng phương án thu gom xử lý rác sau phân loại và biên soạn kịch bản quay phim thực tế.',
     strengths: [
       'Điều phối cuộc họp tuần & theo dõi tiến độ',
@@ -189,7 +228,7 @@ export const TEAM_MEMBERS: TeamMember[] = [
       },
       {
         phase: 'Báo cáo tiến độ & Cải tiến',
-        period: '09/11 – 12/11',
+        period: '01/11 – 12/11',
         tasks: 'Xác định phương án thu gom và xử lý rác sau phân loại nhằm giải quyết điểm nghẽn đầu ra.',
       },
       {
@@ -218,8 +257,8 @@ export const TEAM_MEMBERS: TeamMember[] = [
     avatarUrl: null,
     tileBg: '#1368ba',
     tileInk: '#ffffff',
-    badgeSoft: '#e6f0fb',
-    badgeInk: '#0b3c6c',
+    badgeSoft: 'var(--bin-recycle-soft)',
+    badgeInk: 'var(--bin-recycle-deep)',
     bio: 'Chịu trách nhiệm nghiên cứu mô hình thị giác máy tính nhận diện phân loại rác, kiến trúc giao tiếp giữa bộ xử lý AI và vi điều khiển, đồng thời đồng thiết kế website quản lý nhóm.',
     strengths: [
       'Computer Vision nhận diện mẫu rác phổ biến',
@@ -234,7 +273,7 @@ export const TEAM_MEMBERS: TeamMember[] = [
       },
       {
         phase: 'Báo cáo tiến độ & Cải tiến',
-        period: '09/11 – 12/11',
+        period: '01/11 – 12/11',
         tasks: 'Nghiên cứu cải tiến mô hình nhận diện phân loại rác, bổ sung nguyên tắc từ chối dự đoán khi thiếu độ tin cậy.',
       },
       {
@@ -263,8 +302,8 @@ export const TEAM_MEMBERS: TeamMember[] = [
     avatarUrl: null,
     tileBg: '#17232e',
     tileInk: '#ffffff',
-    badgeSoft: '#ebeff3',
-    badgeInk: '#17232e',
+    badgeSoft: 'var(--bin-residual-soft)',
+    badgeInk: 'var(--bin-residual-deep)',
     bio: 'Đảm nhiệm xây dựng phương án dự phòng sự cố phần cứng/môi trường ngoài trời, đồng thiết kế website, tham gia lắp ráp nguyên mẫu vật lý và trực tiếp hậu kỳ video giới thiệu sản phẩm.',
     strengths: [
       'Xây dựng phương án dự phòng sự cố kỹ thuật',
@@ -279,7 +318,7 @@ export const TEAM_MEMBERS: TeamMember[] = [
       },
       {
         phase: 'Báo cáo tiến độ & Cải tiến',
-        period: '09/11 – 12/11',
+        period: '01/11 – 12/11',
         tasks: 'Xây dựng phương án dự phòng: khi AI lỗi hoặc mất kết nối, thùng vẫn hoạt động ổn định như thùng thường.',
       },
       {
@@ -308,8 +347,8 @@ export const TEAM_MEMBERS: TeamMember[] = [
     avatarUrl: null,
     tileBg: '#1e6e58',
     tileInk: '#ffffff',
-    badgeSoft: '#e4f2ee',
-    badgeInk: '#0f4133',
+    badgeSoft: 'var(--bin-organic-soft)',
+    badgeInk: 'var(--bin-organic-deep)',
     bio: 'Phụ trách xác định rõ ranh giới kỹ thuật cho ngăn rác còn lại/hỗn hợp để không triệt tiêu mục tiêu phân loại, trực tiếp quay khảo sát thực tế và viết đặt vấn đề cho báo cáo tổng kết.',
     strengths: [
       'Phân tích phạm vi ngăn rác còn lại & ngoại lệ',
@@ -324,7 +363,7 @@ export const TEAM_MEMBERS: TeamMember[] = [
       },
       {
         phase: 'Báo cáo tiến độ & Cải tiến',
-        period: '09/11 – 12/11',
+        period: '01/11 – 12/11',
         tasks: 'Xác định phạm vi và chức năng ngăn rác còn lại, loại bỏ túi rác đen lớn khỏi khoang nhận diện AI.',
       },
       {
@@ -353,8 +392,8 @@ export const TEAM_MEMBERS: TeamMember[] = [
     avatarUrl: null,
     tileBg: '#394450',
     tileInk: '#ffffff',
-    badgeSoft: '#ebeff3',
-    badgeInk: '#242b33',
+    badgeSoft: 'var(--bin-residual-soft)',
+    badgeInk: 'var(--bin-residual-deep)',
     bio: 'Nghiên cứu hệ thống tuyên dương và tích điểm thưởng bằng mã QR nhằm thúc đẩy thói quen bỏ rác tự nguyện, tham gia chế tạo mô hình và phụ trách phần tóm tắt nội dung đề tài.',
     strengths: [
       'Thiết kế cơ chế tích điểm & quét mã QR 10 giây',
@@ -369,7 +408,7 @@ export const TEAM_MEMBERS: TeamMember[] = [
       },
       {
         phase: 'Báo cáo tiến độ & Cải tiến',
-        period: '09/11 – 12/11',
+        period: '01/11 – 12/11',
         tasks: 'Đánh giá tính cần thiết và hoàn thiện hệ thống tuyên dương, tích điểm khuyến khích người dùng tự nguyện.',
       },
       {
@@ -406,53 +445,54 @@ export const PROJECT_PHASES = [
   },
   {
     name: 'Báo cáo tiến độ & Cải tiến sản phẩm',
-    window: '09/11/2026 – 12/11/2026',
-    duration: '4 ngày',
+    window: '01/11/2026 – 12/11/2026',
+    duration: '12 ngày',
     status: 'Đã hoàn thành',
-    summary: 'Họp lần 3 tinh chỉnh 3 ngăn tách biệt (loại bỏ chồng lấn Nhựa–Tái chế), bổ sung phương án dự phòng kỹ thuật và quy trình thu gom sau phân loại.',
+    summary:
+      'Họp lần 3 (01/11) thống nhất tinh chỉnh 3 ngăn tách biệt (loại bỏ chồng lấn Nhựa–Tái chế), bổ sung phương án dự phòng kỹ thuật, quy trình thu gom và hoàn thiện báo cáo tiến độ tuần (09/11 – 12/11).',
     tasks: [
-      { task: 'Hoàn thiện AI nhận diện & nguyên tắc từ chối đoán bừa', owner: 'Vũ Minh Tuấn', date: '09/11 – 12/11', pct: 100 },
-      { task: 'Xác định phạm vi ngăn hỗn hợp / rác còn lại', owner: 'Đào Nguyễn Anh Khoa', date: '09/11 – 12/11', pct: 100 },
-      { task: 'Phương án thu gom & xử lý rác sau phân loại', owner: 'Đỗ Thị Nam Phương', date: '09/11 – 12/11', pct: 100 },
-      { task: 'Phương án dự phòng sự cố & hệ thống QR thưởng', owner: 'Phan Gia Toàn, Hồ Gia Bảo', date: '09/11 – 12/11', pct: 100 },
+      { task: 'Hoàn thiện AI nhận diện & nguyên tắc từ chối đoán bừa', owner: 'Vũ Minh Tuấn', date: '01/11 – 12/11', pct: 100 },
+      { task: 'Xác định phạm vi ngăn hỗn hợp / rác còn lại', owner: 'Đào Nguyễn Anh Khoa', date: '01/11 – 12/11', pct: 100 },
+      { task: 'Phương án thu gom & xử lý rác sau phân loại', owner: 'Đỗ Thị Nam Phương', date: '01/11 – 12/11', pct: 100 },
+      { task: 'Phương án dự phòng sự cố & hệ thống QR thưởng', owner: 'Phan Gia Toàn, Hồ Gia Bảo', date: '01/11 – 12/11', pct: 100 },
     ],
   },
   {
     name: 'Chế tạo sản phẩm & Sản xuất Video',
     window: '13/11/2026 – 30/11/2026',
     duration: '18 ngày',
-    status: 'Đang triển khai',
+    status: 'Đã hoàn thành',
     summary: 'Lắp ráp nguyên mẫu thùng rác 3 ngăn tích hợp camera AI + màn hình QR, thiết kế poster, phát triển website quản lý nhóm và quay dựng phim ngắn.',
     tasks: [
       { task: 'Thiết kế & hoàn thiện Poster sản phẩm', owner: 'Nam Phương, Minh Tuấn, Gia Toàn, Anh Khoa', date: '13/11 – 24/11', pct: 100 },
-      { task: 'Thiết kế & lập trình Website Nhóm 06', owner: 'Phan Gia Toàn, Vũ Minh Tuấn', date: '16/11 – 26/11', pct: 85 },
-      { task: 'Chế tạo mô hình prototype Thùng Rác AI', owner: 'Gia Toàn, Minh Tuấn, Anh Khoa, Gia Bảo', date: '17/11 – 25/11', pct: 80 },
-      { task: 'Viết kịch bản, quay thực tế, thu âm & dựng video', owner: 'Cả nhóm (dựng hậu kỳ: Phan Gia Toàn)', date: '21/11 – 30/11', pct: 55 },
+      { task: 'Thiết kế & lập trình Website Nhóm 06', owner: 'Phan Gia Toàn, Vũ Minh Tuấn', date: '16/11 – 26/11', pct: 100 },
+      { task: 'Chế tạo mô hình prototype Thùng Rác AI', owner: 'Gia Toàn, Minh Tuấn, Anh Khoa, Gia Bảo', date: '17/11 – 25/11', pct: 100 },
+      { task: 'Viết kịch bản, quay thực tế, thu âm & dựng video', owner: 'Cả nhóm (dựng hậu kỳ: Phan Gia Toàn)', date: '21/11 – 30/11', pct: 100 },
     ],
   },
   {
     name: 'Biên soạn Cuốn báo cáo',
     window: '13/11/2026 – 03/12/2026',
     duration: '21 ngày',
-    status: 'Đang triển khai',
+    status: 'Đã hoàn thành',
     summary: 'Hoàn thiện báo cáo tổng kết chuẩn khoa CNTT gồm tóm tắt 1 trang A4, đặt vấn đề, kịch bản chi tiết, sản phẩm minh chứng và phụ lục biên bản.',
     tasks: [
       { task: 'Trang bìa, bìa lót, lời cảm ơn & kế hoạch thực hiện', owner: 'Vũ Minh Tuấn', date: '13/11 – 20/11', pct: 100 },
-      { task: 'Đặt vấn đề, danh sách bảng & mục lục tự động', owner: 'Anh Khoa, Gia Toàn', date: '13/11 – 20/11', pct: 80 },
-      { task: 'Kịch bản chi tiết & tóm tắt nội dung đề tài', owner: 'Hồ Gia Bảo', date: '13/11 – 20/11', pct: 75 },
-      { task: 'Trình bày sản phẩm & đánh giá thành viên', owner: 'Đỗ Thị Nam Phương', date: '30/11 – 03/12', pct: 40 },
+      { task: 'Đặt vấn đề, danh sách bảng & mục lục tự động', owner: 'Anh Khoa, Gia Toàn', date: '13/11 – 20/11', pct: 100 },
+      { task: 'Kịch bản chi tiết & tóm tắt nội dung đề tài', owner: 'Hồ Gia Bảo', date: '13/11 – 20/11', pct: 100 },
+      { task: 'Trình bày sản phẩm & đánh giá thành viên', owner: 'Đỗ Thị Nam Phương', date: '30/11 – 03/12', pct: 100 },
     ],
   },
   {
     name: 'Làm slide & Đánh giá cuối kỳ',
     window: '01/12/2026 – 03/12/2026',
     duration: '3 ngày',
-    status: 'Sắp tới',
-    summary: 'Thiết kế bộ slide tổng kết đồ án, tổng hợp minh chứng thực hiện của từng thành viên và họp đánh giá đóng góp cuối kỳ.',
+    status: 'Đã hoàn thành',
+    summary: 'Hoàn thiện bộ slide tổng kết đồ án, tổng hợp minh chứng thực hiện của từng thành viên và chốt đánh giá đóng góp cuối kỳ.',
     tasks: [
-      { task: 'Slide mở đầu, tóm tắt, sản phẩm & tài liệu tham khảo', owner: 'Gia Bảo, Minh Tuấn, Gia Toàn', date: '01/12 – 02/12', pct: 15 },
-      { task: 'Slide công việc thành viên, minh chứng & tổng kết', owner: 'Nam Phương, Anh Khoa, Gia Toàn', date: '01/12 – 02/12', pct: 15 },
-      { task: 'Họp đánh giá thành viên cuối kỳ', owner: 'Cả nhóm 06', date: '03/12', pct: 0 },
+      { task: 'Slide mở đầu, tóm tắt, sản phẩm & tài liệu tham khảo', owner: 'Gia Bảo, Minh Tuấn, Gia Toàn', date: '01/12 – 02/12', pct: 100 },
+      { task: 'Slide công việc thành viên, minh chứng & tổng kết', owner: 'Nam Phương, Anh Khoa, Gia Toàn', date: '01/12 – 02/12', pct: 100 },
+      { task: 'Họp đánh giá thành viên cuối kỳ', owner: 'Cả nhóm 06', date: '03/12', pct: 100 },
     ],
   },
 ];
@@ -640,6 +680,7 @@ export const WASTE_SAMPLES: WasteSampleItem[] = [
     name: 'Pin AA đã qua sử dụng',
     materialNote: 'Rác thải nguy hại điện tử',
     category: 'reject',
+    rejectTone: 'negative',
     binLabel: 'Từ chối mở nắp · Luồng xử lý riêng',
     confidence: 91.2,
     points: 0,
@@ -652,6 +693,7 @@ export const WASTE_SAMPLES: WasteSampleItem[] = [
     name: 'Túi rác đen buộc kín',
     materialNote: 'Không nhìn thấy vật thể bên trong',
     category: 'reject',
+    rejectTone: 'warning',
     binLabel: 'Chưa xác định · Cần mở túi',
     confidence: 42.0,
     points: 0,

@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
+  Box,
   Camera,
   CheckCircle2,
   KeyRound,
@@ -14,16 +16,134 @@ import {
   WASTE_SAMPLES,
   WasteSampleItem,
 } from '../data/projectData';
+import { SmartBin3DStage } from './SmartBin3DStage';
+
+type SampleTone = 'organic' | 'recycle' | 'residual' | 'negative' | 'warning';
 
 interface ScanEvent {
   id: string;
   itemName: string;
   binLabel: string;
   category: BinCategory;
+  tone: SampleTone;
   confidence: number;
   pointsAwarded: number;
   qrClaimed: boolean;
   timestamp: string;
+}
+
+interface SessionStats {
+  totalAttempts: number;
+  validAcceptedCount: number;
+  totalPoints: number;
+}
+
+const MAX_RECENT_LOGS = 7;
+
+const INITIAL_LOGS: ScanEvent[] = [
+  {
+    id: '3667-102',
+    itemName: 'Chai nhựa PET rỗng',
+    binLabel: 'Ngăn Tái chế',
+    category: 'recycle',
+    tone: 'recycle',
+    confidence: 96.4,
+    pointsAwarded: 10,
+    qrClaimed: true,
+    timestamp: 'Khởi tạo mẫu',
+  },
+  {
+    id: '3667-101',
+    itemName: 'Vỏ chuối & thực phẩm thừa',
+    binLabel: 'Ngăn Hữu cơ',
+    category: 'organic',
+    tone: 'organic',
+    confidence: 94.8,
+    pointsAwarded: 10,
+    qrClaimed: true,
+    timestamp: 'Khởi tạo mẫu',
+  },
+];
+
+function getSampleTone(sample: Pick<WasteSampleItem, 'category' | 'rejectTone'>): SampleTone {
+  if (sample.category === 'reject') {
+    return sample.rejectTone === 'warning' ? 'warning' : 'negative';
+  }
+  return sample.category;
+}
+
+function getToneAccentColor(tone: SampleTone): string {
+  switch (tone) {
+    case 'organic':
+      return 'var(--bin-organic)';
+    case 'recycle':
+      return 'var(--bin-recycle)';
+    case 'residual':
+      return 'var(--bin-residual)';
+    case 'warning':
+      return 'var(--warning)';
+    case 'negative':
+      return 'var(--negative)';
+  }
+}
+
+function getToneSelectedStyle(tone: SampleTone): { backgroundColor: string; borderColor: string } {
+  switch (tone) {
+    case 'organic':
+      return { backgroundColor: 'var(--bin-organic-soft)', borderColor: 'var(--bin-organic)' };
+    case 'recycle':
+      return { backgroundColor: 'var(--bin-recycle-soft)', borderColor: 'var(--bin-recycle)' };
+    case 'residual':
+      return { backgroundColor: 'var(--bin-residual-soft)', borderColor: 'var(--bin-residual)' };
+    case 'warning':
+      return { backgroundColor: 'var(--ui-pill-warn-bg)', borderColor: 'var(--warning)' };
+    case 'negative':
+      return { backgroundColor: 'var(--ui-pill-neg-bg)', borderColor: 'var(--negative)' };
+  }
+}
+
+function getTonePillStyle(tone: SampleTone): { backgroundColor: string; color: string } {
+  switch (tone) {
+    case 'organic':
+      return { backgroundColor: 'var(--bin-organic-soft)', color: 'var(--bin-organic-deep)' };
+    case 'recycle':
+      return { backgroundColor: 'var(--bin-recycle-soft)', color: 'var(--bin-recycle-deep)' };
+    case 'residual':
+      return { backgroundColor: 'var(--bin-residual-soft)', color: 'var(--bin-residual-deep)' };
+    case 'warning':
+      return { backgroundColor: 'var(--ui-pill-warn-bg)', color: 'var(--ui-pill-warn-ink)' };
+    case 'negative':
+      return { backgroundColor: 'var(--ui-pill-neg-bg)', color: 'var(--ui-pill-neg-ink)' };
+  }
+}
+
+function BinLidFlap({
+  isOpen,
+  colorVar,
+  softVar,
+}: {
+  isOpen: boolean;
+  colorVar: string;
+  softVar: string;
+}) {
+  return (
+    <div className="flex flex-col gap-1" aria-hidden="true">
+      <div className="h-3.5 flex items-end">
+        <div
+          className={`ui-bin-lid h-2 w-full rounded-[3px] ${
+            isOpen ? 'is-open' : ''
+          }`}
+          style={{ backgroundColor: colorVar }}
+        />
+      </div>
+      <div
+        className="h-[3px] w-full rounded-[2px] transition-colors duration-200"
+        style={{
+          backgroundColor: isOpen ? softVar : 'var(--surface-alt)',
+        }}
+      />
+    </div>
+  );
 }
 
 /**
@@ -91,9 +211,11 @@ function DeterministicQrSvg({ seed }: { seed: string }) {
 
 export function SmartBinSimulator() {
   const [mode, setMode] = useState<'user' | 'collector'>('user');
+  const [show3D, setShow3D] = useState(true);
+  const [scanSeqKey, setScanSeqKey] = useState(0);
   const [selectedItem, setSelectedItem] = useState<WasteSampleItem>(WASTE_SAMPLES[0]);
   const [isScanning, setIsScanning] = useState(false);
-  const [activeCategory, setActiveCategory] = useState<BinCategory>('recycle');
+  const [activeCategory, setActiveCategory] = useState<BinCategory | null>('recycle');
   const [qrCountdown, setQrCountdown] = useState(10);
   const [qrClaimed, setQrClaimed] = useState(false);
   const [scanId, setScanId] = useState('3667-INIT');
@@ -103,61 +225,127 @@ export function SmartBinSimulator() {
     recycle: 38,
     residual: 19,
   });
-  const [totalPoints, setTotalPoints] = useState(20);
-  const [history, setHistory] = useState<ScanEvent[]>([
-    {
-      id: '3667-102',
-      itemName: 'Chai nhựa PET rỗng',
-      binLabel: 'Ngăn Tái chế',
-      category: 'recycle',
-      confidence: 96.4,
-      pointsAwarded: 10,
-      qrClaimed: true,
-      timestamp: 'Khởi tạo mẫu',
-    },
-    {
-      id: '3667-101',
-      itemName: 'Vỏ chuối & thực phẩm thừa',
-      binLabel: 'Ngăn Hữu cơ',
-      category: 'organic',
-      confidence: 94.8,
-      pointsAwarded: 10,
-      qrClaimed: true,
-      timestamp: 'Khởi tạo mẫu',
-    },
-  ]);
+  const [recentLogs, setRecentLogs] = useState<ScanEvent[]>(INITIAL_LOGS);
+  const [sessionStats, setSessionStats] = useState<SessionStats>(() => ({
+    totalAttempts: INITIAL_LOGS.length,
+    validAcceptedCount: INITIAL_LOGS.filter((item) => item.category !== 'reject').length,
+    totalPoints: INITIAL_LOGS.reduce((sum, item) => sum + item.pointsAwarded, 0),
+  }));
 
   // Collector PIN pad state (passcode 3667)
   const [pinInput, setPinInput] = useState('');
   const [collectorUnlocked, setCollectorUnlocked] = useState(false);
   const [pinFeedback, setPinFeedback] = useState('Nhập mật mã nhóm (3667) để mở nắp bảo trì.');
 
+  // Timer & stale-callback guards across AI analysis and 10s QR countdown
+  const scanTimeoutRef = useRef<number | null>(null);
+  const qrIntervalRef = useRef<number | null>(null);
+  const runIdRef = useRef(0);
+  const scanSeqRef = useRef(102);
+  const claimedScanIdRef = useRef<string | null>(null);
+
+  const clearAllTimers = useCallback(() => {
+    if (scanTimeoutRef.current !== null) {
+      window.clearTimeout(scanTimeoutRef.current);
+      scanTimeoutRef.current = null;
+    }
+    if (qrIntervalRef.current !== null) {
+      window.clearInterval(qrIntervalRef.current);
+      qrIntervalRef.current = null;
+    }
+  }, []);
+
   useEffect(() => {
-    if (isScanning || activeCategory === 'reject' || qrClaimed || qrCountdown <= 0) {
+    return () => {
+      clearAllTimers();
+      runIdRef.current += 1;
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, [clearAllTimers]);
+
+  const hasCountdownRemaining = qrCountdown > 0;
+
+  useEffect(() => {
+    if (qrIntervalRef.current !== null) {
+      window.clearInterval(qrIntervalRef.current);
+      qrIntervalRef.current = null;
+    }
+
+    if (
+      mode !== 'user' ||
+      isScanning ||
+      activeCategory === null ||
+      activeCategory === 'reject' ||
+      qrClaimed ||
+      !hasCountdownRemaining
+    ) {
       return;
     }
-    const timer = window.setInterval(() => {
-      setQrCountdown((prev) => (prev > 0 ? prev - 1 : 0));
+
+    const activeRunId = runIdRef.current;
+    qrIntervalRef.current = window.setInterval(() => {
+      if (runIdRef.current !== activeRunId) {
+        if (qrIntervalRef.current !== null) {
+          window.clearInterval(qrIntervalRef.current);
+          qrIntervalRef.current = null;
+        }
+        return;
+      }
+
+      setQrCountdown((prev) => {
+        if (prev <= 1) {
+          if (qrIntervalRef.current !== null) {
+            window.clearInterval(qrIntervalRef.current);
+            qrIntervalRef.current = null;
+          }
+          return 0;
+        }
+        return prev - 1;
+      });
     }, 1000);
-    return () => window.clearInterval(timer);
-  }, [isScanning, activeCategory, qrClaimed, qrCountdown]);
+
+    return () => {
+      if (qrIntervalRef.current !== null) {
+        window.clearInterval(qrIntervalRef.current);
+        qrIntervalRef.current = null;
+      }
+    };
+  }, [mode, isScanning, activeCategory, qrClaimed, hasCountdownRemaining]);
 
   const handleSelectSample = (item: WasteSampleItem) => {
+    clearAllTimers();
+    const currentRunId = ++runIdRef.current;
+
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+
+    scanSeqRef.current += 1;
+    const nextId = `3667-${scanSeqRef.current}`;
+
     setMode('user');
     setSelectedItem(item);
     setIsScanning(true);
+    setActiveCategory(null);
     setQrClaimed(false);
-
-    const nextId = `3667-${Math.floor(100 + Math.random() * 899)}`;
+    setQrCountdown(0);
     setScanId(nextId);
+    setScanSeqKey((prev) => prev + 1);
+    claimedScanIdRef.current = null;
 
-    window.setTimeout(() => {
+    scanTimeoutRef.current = window.setTimeout(() => {
+      if (runIdRef.current !== currentRunId) return;
+      scanTimeoutRef.current = null;
+
+      const isAccepted = item.category !== 'reject';
       setIsScanning(false);
       setActiveCategory(item.category);
-      setQrCountdown(item.category === 'reject' ? 0 : 10);
+      setQrCountdown(isAccepted ? 10 : 0);
 
-      if (item.category !== 'reject') {
-        const targetBin = item.category;
+      if (isAccepted) {
+        const targetBin = item.category as 'organic' | 'recycle' | 'residual';
         setFillLevels((prev) => ({
           ...prev,
           [targetBin]: Math.min(100, prev[targetBin] + item.fillIncrement),
@@ -169,34 +357,89 @@ export function SmartBinSimulator() {
         now.getMinutes()
       ).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
 
-      setHistory((prev) => [
-        {
-          id: nextId,
-          itemName: item.name,
-          binLabel: item.binLabel,
-          category: item.category,
-          confidence: item.confidence,
-          pointsAwarded: 0,
-          qrClaimed: false,
-          timestamp: timeStr,
-        },
-        ...prev.slice(0, 6),
-      ]);
+      setRecentLogs((prev) =>
+        [
+          {
+            id: nextId,
+            itemName: item.name,
+            binLabel: item.binLabel,
+            category: item.category,
+            tone: getSampleTone(item),
+            confidence: item.confidence,
+            pointsAwarded: 0,
+            qrClaimed: false,
+            timestamp: timeStr,
+          },
+          ...prev,
+        ].slice(0, MAX_RECENT_LOGS)
+      );
+
+      setSessionStats((prev) => ({
+        ...prev,
+        totalAttempts: prev.totalAttempts + 1,
+        validAcceptedCount: prev.validAcceptedCount + (isAccepted ? 1 : 0),
+      }));
     }, 450);
   };
 
+  const handleSwitchMode = (nextMode: 'user' | 'collector') => {
+    if (nextMode === mode) return;
+    clearAllTimers();
+    runIdRef.current += 1;
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+
+    if (nextMode === 'collector') {
+      setIsScanning(false);
+      setActiveCategory(null);
+      setQrClaimed(false);
+      setQrCountdown(0);
+      claimedScanIdRef.current = null;
+    }
+
+    setMode(nextMode);
+  };
+
   const handleClaimQr = () => {
-    if (selectedItem.category === 'reject' || qrClaimed || qrCountdown === 0) return;
+    if (
+      isScanning ||
+      activeCategory === null ||
+      activeCategory === 'reject' ||
+      qrClaimed ||
+      qrCountdown <= 0
+    ) {
+      return;
+    }
+
+    const activeScanId = scanId;
+    if (claimedScanIdRef.current === activeScanId) return;
+    claimedScanIdRef.current = activeScanId;
+
+    if (qrIntervalRef.current !== null) {
+      window.clearInterval(qrIntervalRef.current);
+      qrIntervalRef.current = null;
+    }
+
+    const earnedPoints = selectedItem.points;
     setQrClaimed(true);
-    setTotalPoints((prev) => prev + selectedItem.points);
-    setHistory((prev) =>
-      prev.map((ev, index) =>
-        index === 0 ? { ...ev, pointsAwarded: selectedItem.points, qrClaimed: true } : ev
+
+    setSessionStats((prev) => ({
+      ...prev,
+      totalPoints: prev.totalPoints + earnedPoints,
+    }));
+
+    setRecentLogs((prev) =>
+      prev.map((ev) =>
+        ev.id === activeScanId
+          ? { ...ev, pointsAwarded: earnedPoints, qrClaimed: true }
+          : ev
       )
     );
   };
 
   const handleSpeakGuidance = () => {
+    if (isScanning || activeCategory === null) return;
     if ('speechSynthesis' in window) {
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(selectedItem.voiceGuidance);
@@ -232,9 +475,12 @@ export function SmartBinSimulator() {
     setPinFeedback('Đã khóa nắp bảo trì. Nhập 3667 để mở lại khi thu gom.');
   };
 
-  const validDropsCount = history.filter((item) => item.category !== 'reject').length;
   const accuracyRate =
-    history.length > 0 ? Math.round((validDropsCount / history.length) * 100) : 100;
+    sessionStats.totalAttempts > 0
+      ? Math.round((sessionStats.validAcceptedCount / sessionStats.totalAttempts) * 100)
+      : 100;
+
+  const activeTone = getSampleTone(selectedItem);
 
   return (
     <div data-ui className="p-4 sm:p-6 md:p-7 text-[var(--ink)]">
@@ -252,45 +498,75 @@ export function SmartBinSimulator() {
         <div className="flex flex-wrap items-center gap-6 md:gap-8">
           <div>
             <p className="text-[0.8125rem] text-[var(--muted)]">Điểm tích lũy</p>
-            <p className="text-[1.625rem] font-bold tabular text-[var(--accent)]">
-              {totalPoints} điểm
+            <p className="text-[1.625rem] font-bold tabular text-[var(--accent-text)]">
+              {sessionStats.totalPoints} điểm
             </p>
           </div>
           <div>
             <p className="text-[0.8125rem] text-[var(--muted)]">Lượt quét phiên</p>
-            <p className="text-[1.625rem] font-bold tabular">{history.length} lượt</p>
+            <p className="text-[1.625rem] font-bold tabular">{sessionStats.totalAttempts} lượt</p>
           </div>
           <div>
             <p className="text-[0.8125rem] text-[var(--muted)]">Hợp lệ vào ngăn</p>
             <p className="text-[1.625rem] font-bold tabular">{accuracyRate}%</p>
           </div>
 
-          <div className="ui-tab-bar flex items-center gap-1.5 p-1">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => setMode('user')}
-              className={`px-3 py-1.5 text-[0.875rem] font-semibold rounded-[4px] cursor-pointer transition-colors ${
-                mode === 'user'
-                  ? 'bg-[var(--ink)] text-[var(--paper)]'
-                  : 'bg-transparent text-[var(--muted)] hover:text-[var(--ink)]'
-              }`}
+              onClick={() => setShow3D((prev) => !prev)}
+              aria-pressed={show3D}
+              className="ui-control px-3 py-1.5 text-[0.875rem] font-semibold bg-[var(--surface)] text-[var(--ink)] hover:bg-[var(--surface-alt)] inline-flex items-center gap-1.5 cursor-pointer"
             >
-              Người dùng bỏ rác
+              <Box size={16} />
+              <span>{show3D ? 'Ẩn mô hình 3D' : 'Hiện mô hình 3D'}</span>
             </button>
-            <button
-              type="button"
-              onClick={() => setMode('collector')}
-              className={`px-3 py-1.5 text-[0.875rem] font-semibold rounded-[4px] cursor-pointer transition-colors ${
-                mode === 'collector'
-                  ? 'bg-[var(--ink)] text-[var(--paper)]'
-                  : 'bg-transparent text-[var(--muted)] hover:text-[var(--ink)]'
-              }`}
-            >
-              Thu gom (Mật mã)
-            </button>
+
+            <div className="ui-tab-bar flex items-center gap-1.5 p-1">
+              <button
+                type="button"
+                onClick={() => handleSwitchMode('user')}
+                className={`px-3 py-1.5 text-[0.875rem] font-semibold rounded-[4px] cursor-pointer transition-colors ${
+                  mode === 'user'
+                    ? 'bg-[var(--ink)] text-[var(--paper)]'
+                    : 'bg-transparent text-[var(--muted)] hover:text-[var(--ink)]'
+                }`}
+              >
+                Người dùng bỏ rác
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSwitchMode('collector')}
+                className={`px-3 py-1.5 text-[0.875rem] font-semibold rounded-[4px] cursor-pointer transition-colors ${
+                  mode === 'collector'
+                    ? 'bg-[var(--ink)] text-[var(--paper)]'
+                    : 'bg-transparent text-[var(--muted)] hover:text-[var(--ink)]'
+                }`}
+              >
+                Thu gom (Mật mã)
+              </button>
+            </div>
           </div>
         </div>
       </div>
+
+      {show3D && (
+        <div className="mt-5">
+          <SmartBin3DStage
+            mode={mode}
+            selectedItem={selectedItem}
+            isScanning={isScanning}
+            activeCategory={activeCategory}
+            qrCountdown={qrCountdown}
+            qrClaimed={qrClaimed}
+            scanId={scanId}
+            scanSeqKey={scanSeqKey}
+            fillLevels={fillLevels}
+            collectorUnlocked={collectorUnlocked}
+            onTriggerSample={handleSelectSample}
+          />
+        </div>
+      )}
 
       {mode === 'user' ? (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 mt-5">
@@ -308,21 +584,16 @@ export function SmartBinSimulator() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2">
               {WASTE_SAMPLES.map((sample) => {
                 const isSelected = selectedItem.id === sample.id;
-                const dotColor =
-                  sample.category === 'organic'
-                    ? 'var(--bin-organic)'
-                    : sample.category === 'recycle'
-                      ? 'var(--bin-recycle)'
-                      : sample.category === 'residual'
-                        ? 'var(--bin-residual)'
-                        : 'var(--negative)';
+                const sampleTone = getSampleTone(sample);
+                const dotColor = getToneAccentColor(sampleTone);
                 return (
                   <button
                     key={sample.id}
                     type="button"
                     onClick={() => handleSelectSample(sample)}
+                    style={isSelected ? getToneSelectedStyle(sampleTone) : undefined}
                     className={`ui-control text-left px-3.5 py-2.5 cursor-pointer flex items-start justify-between gap-3 ${
-                      isSelected ? 'is-selected' : 'bg-[var(--paper)] hover:bg-[var(--bg)]'
+                      isSelected ? 'is-selected' : 'bg-[var(--paper)] hover:bg-[var(--surface-alt)]'
                     }`}
                   >
                     <div className="min-w-0">
@@ -357,35 +628,41 @@ export function SmartBinSimulator() {
                   </span>
                   <span
                     className="px-2.5 py-0.5 text-[0.8125rem] font-semibold rounded-[4px]"
-                    style={{
-                      backgroundColor: isScanning
-                        ? 'var(--ui-pill-info-bg)'
-                        : activeCategory === 'reject'
-                          ? 'var(--ui-pill-neg-bg)'
-                          : 'var(--ui-pill-pos-bg)',
-                      color: isScanning
-                        ? 'var(--ui-pill-info-ink)'
-                        : activeCategory === 'reject'
-                          ? 'var(--ui-pill-neg-ink)'
-                          : 'var(--ui-pill-pos-ink)',
-                    }}
+                    style={
+                      isScanning || activeCategory === null
+                        ? {
+                            backgroundColor: 'var(--ui-pill-info-bg)',
+                            color: 'var(--ui-pill-info-ink)',
+                          }
+                        : getTonePillStyle(activeTone)
+                    }
                   >
                     {isScanning
                       ? 'Đang phân tích ảnh...'
-                      : activeCategory === 'reject'
-                        ? 'Từ chối mở ngăn'
-                        : 'Đã xác định ngăn'}
+                      : activeCategory === null
+                        ? 'Sẵn sàng nhận diện'
+                        : activeTone === 'warning'
+                          ? 'Chưa xác định · Tin cậy thấp'
+                          : activeTone === 'negative'
+                            ? 'Từ chối · Rác nguy hại'
+                            : 'Đã xác định ngăn'}
                   </span>
                 </div>
 
                 <div>
                   <p className="text-[1.25rem] font-bold leading-snug">
-                    {isScanning ? 'Đang quét vật thể trước camera...' : selectedItem.name}
+                    {isScanning
+                      ? `Đang quét: ${selectedItem.name}`
+                      : activeCategory === null
+                        ? 'Chọn một mẫu rác để bắt đầu'
+                        : selectedItem.name}
                   </p>
                   <p className="text-[0.9375rem] text-[var(--muted)] mt-1">
                     {isScanning
                       ? 'Trích xuất đặc trưng hình dạng và đối chiếu danh mục tiếp nhận địa phương.'
-                      : selectedItem.binLabel}
+                      : activeCategory === null
+                        ? 'Camera AI đang ở trạng thái chờ vật thể tiếp theo.'
+                        : selectedItem.binLabel}
                   </p>
                 </div>
 
@@ -394,22 +671,24 @@ export function SmartBinSimulator() {
                   <div className="flex items-center justify-between text-[0.8125rem] mb-1.5">
                     <span className="text-[var(--muted)]">Độ tin cậy mô hình</span>
                     <span className="font-bold tabular">
-                      {isScanning ? '---' : `${selectedItem.confidence}%`}
+                      {isScanning || activeCategory === null
+                        ? '---'
+                        : `${selectedItem.confidence}%`}
                     </span>
                   </div>
                   <div className="h-2.5 w-full bg-[var(--surface-alt)] rounded-[4px] overflow-hidden">
                     <div
                       className="h-full ui-fill-bar"
                       style={{
-                        width: isScanning ? '35%' : `${selectedItem.confidence}%`,
+                        width: isScanning
+                          ? '35%'
+                          : activeCategory === null
+                            ? '0%'
+                            : `${selectedItem.confidence}%`,
                         backgroundColor:
-                          activeCategory === 'reject'
-                            ? 'var(--negative)'
-                            : activeCategory === 'recycle'
-                              ? 'var(--bin-recycle)'
-                              : activeCategory === 'residual'
-                                ? 'var(--bin-residual)'
-                                : 'var(--bin-organic)',
+                          isScanning || activeCategory === null
+                            ? 'var(--accent)'
+                            : getToneAccentColor(activeTone),
                       }}
                     />
                   </div>
@@ -418,47 +697,96 @@ export function SmartBinSimulator() {
                 {/* Speaker & Rule note */}
                 <div className="ui-surface p-3 flex flex-col gap-2">
                   <div className="flex items-start justify-between gap-2">
-                    <p className="text-[0.875rem] font-medium text-[var(--ink)]">
-                      Loa thông báo: “{selectedItem.voiceGuidance}”
+                    <p className="text-[0.875rem] font-medium text-[var(--body)]">
+                      {isScanning || activeCategory === null
+                        ? 'Loa thông báo sẽ phát hướng dẫn ngay sau khi mắt đọc AI chốt kết quả.'
+                        : `Loa thông báo: “${selectedItem.voiceGuidance}”`}
                     </p>
                     <button
                       type="button"
+                      disabled={isScanning || activeCategory === null}
                       onClick={handleSpeakGuidance}
-                      className="ui-control px-2.5 py-1 text-[0.8125rem] font-semibold bg-[var(--bg)] shrink-0 inline-flex items-center gap-1 cursor-pointer"
+                      className="ui-control px-2.5 py-1 text-[0.8125rem] font-semibold bg-[var(--bg)] text-[var(--ink)] shrink-0 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                       aria-label="Phát giọng nói hướng dẫn"
                     >
                       <Volume2 size={15} />
                       <span>Nghe</span>
                     </button>
                   </div>
-                  <p className="text-[0.8125rem] text-[var(--muted)]">{selectedItem.reminder}</p>
+                  <p className="text-[0.8125rem] text-[var(--muted)]">
+                    {isScanning || activeCategory === null
+                      ? 'Đang đối chiếu danh mục tiếp nhận và ngưỡng an toàn đầu vào.'
+                      : selectedItem.reminder}
+                  </p>
                 </div>
               </div>
 
               {/* OLED QR Screen (matches Product.jpg top panel) */}
-              <div className="md:col-span-5 bg-[#121d28] text-white rounded-[6px] p-4 flex flex-col justify-between gap-3">
-                <div className="flex items-center justify-between text-[0.8125rem] text-[#b4c4d4]">
+              <div className="md:col-span-5 bg-[var(--oled-bg)] text-[#f1f5f9] border border-[var(--oled-border)] rounded-[6px] p-4 flex flex-col justify-between gap-3">
+                <div className="flex items-center justify-between text-[0.8125rem] text-[#cbd5e1]">
                   <span className="inline-flex items-center gap-1.5 font-semibold">
                     <QrCode size={15} />
                     <span>Màn hình OLED</span>
                   </span>
-                  <span className="tabular font-semibold">
-                    {activeCategory === 'reject'
-                      ? 'Cảnh báo'
-                      : qrClaimed
-                        ? 'Đã nhận điểm'
-                        : `Còn ${qrCountdown}s`}
+                  <span
+                    className={`tabular font-semibold ${
+                      !isScanning && activeCategory === 'reject'
+                        ? activeTone === 'warning'
+                          ? 'text-[#fbbf24]'
+                          : 'text-[#f87171]'
+                        : ''
+                    }`}
+                  >
+                    {isScanning
+                      ? 'Đang quét...'
+                      : activeCategory === null
+                        ? 'Chế độ chờ'
+                        : activeCategory === 'reject'
+                          ? activeTone === 'warning'
+                            ? 'Cảnh báo'
+                            : 'Nguy hại'
+                          : qrClaimed
+                            ? 'Đã nhận điểm'
+                            : qrCountdown === 0
+                              ? 'Hết giờ QR'
+                              : `Còn ${qrCountdown}s`}
                   </span>
                 </div>
 
-                {activeCategory === 'reject' ? (
+                {isScanning ? (
                   <div className="flex flex-col items-center justify-center text-center py-4 gap-2">
-                    <ShieldAlert size={36} className="text-[#f87171]" />
-                    <p className="text-[1rem] font-bold">Không mở nắp tự động</p>
+                    <QrCode size={34} className="text-[#93c5fd]" />
+                    <p className="text-[1rem] font-bold">Đang nhận diện vật thể...</p>
                     <p className="text-[0.8125rem] text-[#cbd6df]">
-                      Không cấp mã QR cho vật thể nguy hại hoặc túi kín chưa phân loại.
+                      Tạm khóa phát mã QR cho tới khi phân loại hoàn tất.
                     </p>
                   </div>
+                ) : activeCategory === null ? (
+                  <div className="flex flex-col items-center justify-center text-center py-4 gap-2">
+                    <QrCode size={34} className="text-[#9fb1c2]" />
+                    <p className="text-[1rem] font-bold">Chờ mẫu rác tiếp theo</p>
+                    <p className="text-[0.8125rem] text-[#cbd6df]">
+                      Chọn một mẫu rác để kích hoạt mắt đọc AI và cấp mã QR.
+                    </p>
+                  </div>
+                ) : activeCategory === 'reject' ? (
+                  activeTone === 'warning' ? (
+                    <div className="flex flex-col items-center justify-center text-center py-4 gap-2">
+                      <AlertTriangle size={36} className="text-[#fbbf24]" />
+                      <p className="text-[1rem] font-bold">Chưa xác định vật thể</p>
+                      <p className="text-[0.8125rem] text-[#cbd6df]">
+                        Độ tin cậy thấp ({selectedItem.confidence}%) — không cấp mã QR. Vui lòng mở túi bỏ từng món nhỏ.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col items-center justify-center text-center py-4 gap-2">
+                      <ShieldAlert size={36} className="text-[#f87171]" />
+                      <p className="text-[1rem] font-bold">Không mở nắp tự động</p>
+                      <p className="text-[0.8125rem] text-[#cbd6df]">
+                        Không cấp mã QR cho vật thể nguy hại điện tử hoặc sắc nhọn.
+                      </p>
+                    </div>
+                  )
                 ) : (
                   <div className="flex items-center gap-3.5">
                     <div className="shrink-0">
@@ -473,13 +801,15 @@ export function SmartBinSimulator() {
                       </p>
                       <button
                         type="button"
-                        disabled={isScanning || qrClaimed || qrCountdown === 0}
+                        disabled={qrClaimed || qrCountdown === 0}
                         onClick={handleClaimQr}
-                        className="mt-1 px-3 py-2 text-[0.8125rem] font-semibold rounded-[4px] cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                        style={{
-                          backgroundColor: qrClaimed ? '#147b43' : '#1f88e5',
-                          color: '#ffffff',
-                        }}
+                        className={`mt-1 px-3 py-2 text-[0.8125rem] font-semibold rounded-[4px] border transition-colors ${
+                          qrClaimed
+                            ? 'bg-[#147b43] border-[#22a05b]/60 text-white cursor-default'
+                            : qrCountdown === 0
+                              ? 'bg-slate-700/80 border-slate-500/70 text-slate-200 cursor-not-allowed'
+                              : 'bg-[#1c65ad] hover:bg-[#175592] border-[#60a5fa]/40 text-white cursor-pointer'
+                        }`}
                       >
                         {qrClaimed
                           ? 'Đã cộng điểm'
@@ -492,7 +822,11 @@ export function SmartBinSimulator() {
                 )}
 
                 <p className="text-[0.75rem] text-[#9fb1c2] tabular">
-                  Ngăn đang kích hoạt: {selectedItem.binLabel}
+                  {isScanning
+                    ? `Đang phân tích: ${selectedItem.name}`
+                    : activeCategory === null
+                      ? 'Trạng thái: Đang chờ lượt quét mới'
+                      : `Ngăn đang kích hoạt: ${selectedItem.binLabel}`}
                 </p>
               </div>
             </div>
@@ -513,19 +847,45 @@ export function SmartBinSimulator() {
                   const isOpen = !isScanning && activeCategory === bin.id;
                   const level = fillLevels[bin.id];
                   return (
-                    <div key={bin.id} className="ui-surface p-3 flex flex-col gap-2.5">
-                      {/* Animated Lid */}
-                      <div
-                        className={`ui-bin-lid h-6 w-full rounded-[4px] flex items-center justify-between px-2.5 text-[0.75rem] font-bold ${
-                          isOpen ? 'is-open' : ''
-                        }`}
-                        style={{
-                          backgroundColor: bin.colorVar,
-                          color: bin.inkVar,
-                        }}
-                      >
-                        <span>{bin.name}</span>
-                        <span>{isOpen ? 'MỞ NẮP' : 'Đóng'}</span>
+                    <div
+                      key={bin.id}
+                      className="ui-surface p-3 flex flex-col gap-2.5 transition-colors duration-200"
+                      style={
+                        isOpen
+                          ? {
+                              borderColor: bin.colorVar,
+                              outline: `3px solid ${bin.softVar}`,
+                            }
+                          : undefined
+                      }
+                    >
+                      {/* Fixed-height Visual Lid Flap Slot (separated from text, zero CLS) */}
+                      <BinLidFlap
+                        isOpen={isOpen}
+                        colorVar={bin.colorVar}
+                        softVar={bin.softVar}
+                      />
+
+                      {/* Flat Status Header & Badge (never scaled or rotated) */}
+                      <div className="flex flex-wrap items-center justify-between gap-1.5 min-h-[26px]">
+                        <span className="inline-flex items-center gap-1.5 text-[0.8125rem] font-bold text-[var(--ink)]">
+                          <span
+                            className="h-2.5 w-2.5 rounded-full shrink-0"
+                            style={{ backgroundColor: bin.colorVar }}
+                            aria-hidden="true"
+                          />
+                          <span>{bin.name}</span>
+                        </span>
+                        <span
+                          className="px-2 py-0.5 rounded-[4px] text-[0.6875rem] font-bold tracking-[0.02em] whitespace-nowrap shrink-0"
+                          style={
+                            isOpen
+                              ? { backgroundColor: bin.colorVar, color: bin.inkVar }
+                              : { backgroundColor: 'var(--surface)', color: 'var(--muted)' }
+                          }
+                        >
+                          {isOpen ? 'MỞ NẮP' : 'ĐANG ĐÓNG'}
+                        </span>
                       </div>
 
                       {/* Bin Body & Fill Level Gauge */}
@@ -567,8 +927,8 @@ export function SmartBinSimulator() {
               </p>
             </div>
 
-            <div className="bg-[#121d28] text-white rounded-[6px] p-4 flex items-center justify-between">
-              <span className="text-[0.875rem] text-[#b4c4d4]">Mật mã nhập:</span>
+            <div className="bg-[var(--oled-bg)] text-[#f1f5f9] border border-[var(--oled-border)] rounded-[6px] p-4 flex items-center justify-between">
+              <span className="text-[0.875rem] text-[#cbd5e1]">Mật mã nhập:</span>
               <span className="text-[1.5rem] font-bold tracking-[0.3em] tabular">
                 {pinInput.padEnd(4, '•')}
               </span>
@@ -580,7 +940,7 @@ export function SmartBinSimulator() {
                   key={digit}
                   type="button"
                   onClick={() => handleKeypadPress(digit)}
-                  className="ui-control bg-[var(--paper)] py-3 text-[1.125rem] font-bold tabular cursor-pointer hover:bg-[var(--surface)]"
+                  className="ui-control bg-[var(--paper)] text-[var(--ink)] py-3 text-[1.125rem] font-bold tabular cursor-pointer hover:bg-[var(--surface-alt)]"
                 >
                   {digit}
                 </button>
@@ -591,7 +951,7 @@ export function SmartBinSimulator() {
                   setPinInput('');
                   setPinFeedback('Đã xóa bộ đệm. Mật mã thử nghiệm là 3667.');
                 }}
-                className="ui-control col-span-2 bg-[var(--surface)] py-3 text-[0.9375rem] font-semibold cursor-pointer"
+                className="ui-control col-span-2 bg-[var(--surface)] text-[var(--ink)] hover:bg-[var(--surface-alt)] py-3 text-[0.9375rem] font-semibold cursor-pointer"
               >
                 Xóa nhập lại
               </button>
@@ -608,18 +968,71 @@ export function SmartBinSimulator() {
               </p>
             </div>
 
-            <div className="grid grid-cols-3 gap-3">
-              {BIN_COMPARTMENTS.map((bin) => (
-                <div key={bin.id} className="ui-surface p-3.5">
-                  <p className="text-[0.875rem] font-semibold">{bin.name}</p>
-                  <p className="text-[1.5rem] font-bold tabular mt-1">
-                    {fillLevels[bin.id]}%
-                  </p>
-                  <p className="text-[0.8125rem] text-[var(--muted)] mt-1">
-                    {collectorUnlocked ? 'Khóa cơ đang mở' : 'Đang khóa bảo vệ'}
-                  </p>
-                </div>
-              ))}
+            <div className="grid grid-cols-1 sm:grid-cols-3 md:grid-cols-1 xl:grid-cols-3 gap-3">
+              {BIN_COMPARTMENTS.map((bin) => {
+                const level = fillLevels[bin.id];
+                return (
+                  <div
+                    key={bin.id}
+                    className="ui-surface p-3.5 flex flex-col gap-2.5 transition-colors duration-200"
+                    style={
+                      collectorUnlocked
+                        ? {
+                            borderColor: bin.colorVar,
+                            outline: `3px solid ${bin.softVar}`,
+                          }
+                        : undefined
+                    }
+                  >
+                    {/* Visual Lid Flap Slot for Collector Maintenance */}
+                    <BinLidFlap
+                      isOpen={collectorUnlocked}
+                      colorVar={bin.colorVar}
+                      softVar={bin.softVar}
+                    />
+
+                    <div className="flex flex-wrap items-center justify-between gap-1.5 min-h-[26px]">
+                      <span className="inline-flex items-center gap-1.5 text-[0.875rem] font-bold text-[var(--ink)]">
+                        <span
+                          className="h-2.5 w-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: bin.colorVar }}
+                          aria-hidden="true"
+                        />
+                        <span>{bin.name}</span>
+                      </span>
+                      <span
+                        className="px-2 py-0.5 rounded-[4px] text-[0.6875rem] font-bold tracking-[0.02em] whitespace-nowrap shrink-0"
+                        style={
+                          collectorUnlocked
+                            ? { backgroundColor: bin.colorVar, color: bin.inkVar }
+                            : { backgroundColor: 'var(--surface)', color: 'var(--muted)' }
+                        }
+                      >
+                        {collectorUnlocked ? 'MỞ KHÓA' : 'ĐANG KHÓA'}
+                      </span>
+                    </div>
+
+                    <div>
+                      <p className="text-[1.5rem] font-bold tabular text-[var(--ink)]">
+                        {level}%
+                      </p>
+                      <p className="text-[0.8125rem] text-[var(--muted)] mt-0.5">
+                        {collectorUnlocked ? 'Khóa cơ đang mở' : 'Đang khóa bảo vệ'}
+                      </p>
+                    </div>
+
+                    <div className="h-2 w-full bg-[var(--surface)] rounded-[4px] overflow-hidden">
+                      <div
+                        className="h-full ui-fill-bar"
+                        style={{
+                          width: `${level}%`,
+                          backgroundColor: bin.colorVar,
+                        }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
             </div>
 
             <div className="flex flex-wrap gap-3">
@@ -627,7 +1040,7 @@ export function SmartBinSimulator() {
                 type="button"
                 disabled={!collectorUnlocked}
                 onClick={handleEmptyAllBins}
-                className="ui-control px-4 py-2.5 bg-[var(--accent)] text-white text-[0.9375rem] font-semibold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed inline-flex items-center gap-2"
+                className="ui-control px-4 py-2.5 bg-[var(--accent)] text-[var(--accent-ink)] hover:bg-[var(--accent-hover)] text-[0.9375rem] font-semibold cursor-pointer disabled:bg-[var(--surface)] disabled:text-[var(--muted)] disabled:border-[var(--ui-border)] disabled:cursor-not-allowed inline-flex items-center gap-2"
               >
                 <CheckCircle2 size={17} />
                 <span>Xác nhận thu gom & Đặt lại 0%</span>
@@ -635,7 +1048,7 @@ export function SmartBinSimulator() {
               <button
                 type="button"
                 onClick={handleLockCollector}
-                className="ui-control px-4 py-2.5 bg-[var(--paper)] text-[var(--ink)] text-[0.9375rem] font-semibold cursor-pointer inline-flex items-center gap-2"
+                className="ui-control px-4 py-2.5 bg-[var(--paper)] text-[var(--ink)] hover:bg-[var(--surface-alt)] text-[0.9375rem] font-semibold cursor-pointer inline-flex items-center gap-2"
               >
                 <RotateCcw size={17} />
                 <span>Khóa lại nắp thùng</span>
@@ -645,37 +1058,82 @@ export function SmartBinSimulator() {
         </div>
       )}
 
-      {/* Session Event Table (aligned numbers, clean table lines) */}
-      <div className="ui-foot-band mt-5 pt-4 overflow-x-auto">
-        <p className="text-[0.875rem] font-semibold mb-2">
-          Nhật ký nhận diện & điểm thưởng gần nhất
-        </p>
-        <table className="knm-table w-full text-left border-collapse text-[0.875rem]">
-          <thead>
-            <tr className="text-[var(--muted)]">
-              <th className="py-2 pr-4 font-semibold">Mẫu rác</th>
-              <th className="py-2 px-4 font-semibold">Phân loại AI</th>
-              <th className="py-2 px-4 font-semibold text-right">Độ tin cậy</th>
-              <th className="py-2 px-4 font-semibold text-right">Điểm QR</th>
-              <th className="py-2 pl-4 font-semibold text-right">Thời gian</th>
-            </tr>
-          </thead>
-          <tbody>
-            {history.map((ev) => (
-              <tr key={ev.id}>
-                <td className="py-2.5 pr-4 font-medium">{ev.itemName}</td>
-                <td className="py-2.5 px-4 text-[var(--muted)]">{ev.binLabel}</td>
-                <td className="py-2.5 px-4 text-right tabular">{ev.confidence}%</td>
-                <td className="py-2.5 px-4 text-right tabular font-semibold">
-                  {ev.pointsAwarded > 0 ? `+${ev.pointsAwarded}` : '-'}
-                </td>
-                <td className="py-2.5 pl-4 text-right tabular text-[var(--muted)]">
-                  {ev.timestamp}
-                </td>
+      {/* Session Event Log: vertical cards on mobile, 5-col scrollable table on md+ */}
+      <div className="ui-foot-band mt-5 pt-4 min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <p className="text-[0.875rem] font-semibold">
+            Nhật ký nhận diện & điểm thưởng gần nhất
+          </p>
+          <span className="text-[0.8125rem] text-[var(--muted)] tabular">
+            Hiển thị {recentLogs.length} / {sessionStats.totalAttempts} lượt trong phiên
+          </span>
+        </div>
+
+        {/* Mobile (< 768px): compact 2-row cards */}
+        <div className="md:hidden flex flex-col gap-2.5">
+          {recentLogs.map((ev) => (
+            <div key={ev.id} className="ui-surface p-3 flex flex-col gap-2">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <span className="text-[0.875rem] font-semibold text-[var(--ink)]">
+                  {ev.itemName}
+                </span>
+                <span
+                  className="px-2 py-0.5 rounded-[4px] text-[0.75rem] font-semibold shrink-0"
+                  style={getTonePillStyle(ev.tone)}
+                >
+                  {ev.binLabel}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.8125rem] text-[var(--muted)] tabular">
+                <span>Tin cậy {ev.confidence}%</span>
+                <span aria-hidden="true">·</span>
+                <span className={ev.pointsAwarded > 0 ? 'font-semibold text-[var(--accent-text)]' : ''}>
+                  {ev.pointsAwarded > 0 ? `+${ev.pointsAwarded} điểm QR` : 'Chưa cộng QR'}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>{ev.timestamp}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Desktop (md+): 5-column aligned table inside scrollable container */}
+        <div className="hidden md:block w-full overflow-x-auto">
+          <table className="knm-table w-full min-w-[560px] text-left border-collapse text-[0.875rem]">
+            <thead>
+              <tr className="text-[var(--muted)]">
+                <th className="py-2 pr-4 font-semibold">Mẫu rác</th>
+                <th className="py-2 px-4 font-semibold">Phân loại AI</th>
+                <th className="py-2 px-4 font-semibold text-right whitespace-nowrap">
+                  Độ tin cậy
+                </th>
+                <th className="py-2 px-4 font-semibold text-right whitespace-nowrap">
+                  Điểm QR
+                </th>
+                <th className="py-2 pl-4 font-semibold text-right whitespace-nowrap">
+                  Thời gian
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {recentLogs.map((ev) => (
+                <tr key={ev.id}>
+                  <td className="py-2.5 pr-4 font-medium">{ev.itemName}</td>
+                  <td className="py-2.5 px-4 text-[var(--muted)]">{ev.binLabel}</td>
+                  <td className="py-2.5 px-4 text-right tabular whitespace-nowrap">
+                    {ev.confidence}%
+                  </td>
+                  <td className="py-2.5 px-4 text-right tabular font-semibold whitespace-nowrap">
+                    {ev.pointsAwarded > 0 ? `+${ev.pointsAwarded}` : '-'}
+                  </td>
+                  <td className="py-2.5 pl-4 text-right tabular text-[var(--muted)] whitespace-nowrap">
+                    {ev.timestamp}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );
