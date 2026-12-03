@@ -3,11 +3,18 @@ import { ArrowLeft, ArrowRight, Mail } from 'lucide-react';
 import { SITE_CONFIG, TEAM_MEMBERS } from '../data/projectData';
 import { ConceptRenderBadge } from '../components/ConceptRenderBadge';
 import { useReveal } from '../hooks/useReveal';
+import { NotFoundPage } from './NotFoundPage';
 
 export function MemberDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const member = TEAM_MEMBERS.find((m) => m.id === id) ?? TEAM_MEMBERS[0];
-  useReveal(`member-${member.id}`);
+  const matchedMember = TEAM_MEMBERS.find((m) => m.id === id);
+  useReveal(`member-${matchedMember?.id ?? 'not-found'}`);
+
+  if (!matchedMember) {
+    return <NotFoundPage />;
+  }
+
+  const member = matchedMember;
 
   const currentIndex = TEAM_MEMBERS.findIndex((m) => m.id === member.id);
   const nextMember = TEAM_MEMBERS[(currentIndex + 1) % TEAM_MEMBERS.length];

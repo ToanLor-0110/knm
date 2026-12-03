@@ -94,4 +94,4 @@ web/
 
 Chỉnh sửa trực tiếp trong `src/data/projectData.ts`:
 - **Ảnh chân dung thành viên:** Thêm ảnh vào `public/assets/` và điền đường dẫn vào trường `avatarUrl` của từng thành viên trong `TEAM_MEMBERS`.
-- **Video giới thiệu & Google Drive:** Điền URL vào `SITE_CONFIG.youtubeVideoUrl` (dạng embed `https://www.youtube.com/embed/...`) và `SITE_CONFIG.googleDriveUrl`.
+- **Video giới thiệu & Google Drive:** Điền URL vào `SITE_CONFIG.youtubeEmbedUrl` (hỗ trợ `watch?v=...`, `youtu.be/...` hoặc `embed/...`) và `SITE_CONFIG.signedContractDriveUrl`.

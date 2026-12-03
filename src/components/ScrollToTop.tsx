@@ -2,7 +2,12 @@ import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 
 function scrollToElementById(id: string): boolean {
-  const decodedId = decodeURIComponent(id);
+  let decodedId = id;
+  try {
+    decodedId = decodeURIComponent(id);
+  } catch {
+    decodedId = id;
+  }
   const target = document.getElementById(decodedId) ?? document.getElementById(id);
   if (!target) return false;
   target.scrollIntoView({ behavior: 'smooth', block: 'start' });

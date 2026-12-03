@@ -7,12 +7,12 @@ const QUICK_ROUTES = [
   {
     to: '/san-pham',
     title: 'Sản phẩm AI',
-    desc: 'Kiến trúc 6 ngăn, mô phỏng phân loại 3 bước và bảng thông số phần cứng.',
+    desc: 'Kiến trúc 3 ngăn, mô phỏng phân loại 3 bước và bảng thông số phần cứng.',
   },
   {
     to: '/thanh-vien',
     title: 'Thành viên Nhóm 06',
-    desc: 'Hồ sơ 7 thành viên, vai trò phụ trách và đóng góp trong đồ án 3667.',
+    desc: 'Hồ sơ 5 thành viên, vai trò phụ trách và đóng góp trong đồ án 3667.',
   },
   {
     to: '/hoat-dong',
