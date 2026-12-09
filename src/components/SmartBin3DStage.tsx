@@ -6,6 +6,7 @@ import { Cpu, Minus, Plus, RotateCcw, Sun, Sunrise, Sunset, Wrench } from 'lucid
 import {
   WASTE_SAMPLES,
   type BinCategory,
+  type PreSortKind,
   type WasteSampleItem,
 } from '../data/projectData';
 import { useTheme } from '../context/ThemeContext';
@@ -13,8 +14,10 @@ import {
   BIN_IDS,
   LID_JAM_ANGLE,
   LID_OPEN_ANGLE,
+  LIQUID_DOOR_OPEN_ANGLE,
   MANUAL_BUTTON_Z,
   REAR_BAY_SPECS,
+  REAR_COLLECTION_DOOR_OPEN_ANGLE,
   SERVICE_DOOR_OPEN_ANGLE,
   buildSmartBinCabinet,
   buildTrashSampleMesh,
@@ -32,10 +35,18 @@ export interface DropEvent {
   target: BinCategory;
 }
 
+export interface PreSortEvent {
+  seq: number;
+  sampleId: string;
+  kind: PreSortKind;
+}
+
 interface SmartBin3DStageProps {
   mode: 'user' | 'collector';
   selectedItem: WasteSampleItem;
   isScanning: boolean;
+  preSortPhase?: PreSortKind | null;
+  preSortEvent?: PreSortEvent | null;
   activeCategory: BinCategory | null;
   qrCountdown: number;
   qrClaimed: boolean;
@@ -77,7 +88,41 @@ interface FlightAnimation {
   progress: number;
 }
 
-type CameraPreset = 'default' | 'front' | 'oled' | 'back' | 'top';
+interface PreSortAnimation {
+  sampleId: string;
+  kind: PreSortKind;
+  startPos: THREE.Vector3;
+  startScale: number;
+  progress: number;
+  durationSec: number;
+  irFlashed: boolean;
+}
+
+function resetSampleSubparts(mesh: THREE.Group) {
+  const liq = mesh.getObjectByName('milk-tea-liquid');
+  if (liq) {
+    liq.visible = true;
+    liq.scale.set(1, 1, 1);
+  }
+  const straw = mesh.getObjectByName('milk-tea-straw');
+  if (straw) {
+    straw.visible = true;
+    straw.position.set(0.01, 0.138, 0);
+    straw.rotation.set(0, 0, -0.14);
+    straw.scale.set(1, 1, 1);
+  }
+  const foodLid = mesh.getObjectByName('food-box-lid');
+  if (foodLid) {
+    foodLid.rotation.set(-0.24, 0, 0);
+  }
+  const leftover = mesh.getObjectByName('food-leftover');
+  if (leftover) {
+    leftover.visible = true;
+    leftover.scale.set(1, 1, 1);
+  }
+}
+
+type CameraPreset = 'default' | 'front' | 'left' | 'oled' | 'back' | 'top';
 type StageFault = null | 'context-lost' | 'render-error';
 type HoverTarget =
   | null
@@ -87,6 +132,8 @@ type HoverTarget =
   | { kind: 'hatch' }
   | { kind: 'repair' }
   | { kind: 'camera' }
+  | { kind: 'liquid-door' }
+  | { kind: 'rear-bin-door' }
   | { kind: 'rear-door' }
   | { kind: 'rear-module'; module: RearRepairModuleKind };
 
@@ -94,11 +141,12 @@ const CAMERA_PRESETS: Record<
   CameraPreset,
   { pos: [number, number, number]; target: [number, number, number]; label: string }
 > = {
-  default: { pos: [1.56, 1.56, 2.74], target: [0, 0.77, 0.12], label: 'Góc chuẩn' },
-  front: { pos: [0, 1.04, 3.04], target: [0, 0.8, -0.06], label: 'Chính diện' },
-  oled: { pos: [-0.08, 1.46, 0.92], target: [-0.05, 1.43, -0.55], label: 'Cận màn hình' },
-  back: { pos: [-1.08, 1.24, -3.12], target: [-0.08, 0.84, -0.34], label: 'Mặt sau (Mạch)' },
-  top: { pos: [0, 3.08, 1.56], target: [0, 0.68, 0.02], label: 'Nhìn từ trên' },
+  default: { pos: [-1.52, 1.52, 3.16], target: [-0.02, 0.78, -0.02], label: 'Góc chuẩn' },
+  front: { pos: [-0.02, 1.06, 3.38], target: [-0.02, 0.8, -0.16], label: 'Chính diện' },
+  left: { pos: [-2.42, 1.24, 1.62], target: [-0.56, 0.72, -0.26], label: 'Khay nước & Cảm biến' },
+  oled: { pos: [0.855, 1.52, 0.36], target: [0.855, 0.94, -0.32], label: 'Màn hình QR / NFC' },
+  back: { pos: [-1.05, 1.32, -3.55], target: [-0.02, 0.86, -0.34], label: 'Mặt sau (3 túi & Mạch)' },
+  top: { pos: [0.58, 2.38, 2.52], target: [-0.02, 0.88, -0.22], label: 'Góc trên 45°' },
 };
 
 const BIN_Z_OFFSET = -0.34;
@@ -190,6 +238,8 @@ export function SmartBin3DStage({
   mode,
   selectedItem,
   isScanning,
+  preSortPhase = null,
+  preSortEvent = null,
   activeCategory,
   qrCountdown,
   qrClaimed,
@@ -224,12 +274,18 @@ export function SmartBin3DStage({
   const [sunHour, setSunHour] = useState(9.5); // 09:30 crisp morning sun casting diagonal shadow
   const [sunAzimuth, setSunAzimuth] = useState(48); // Front-right solar angle
 
+  // Interactive local inspection doors (left liquid drain canister door + 3 rear bag collection doors)
+  const [liquidDoorOpen, setLiquidDoorOpen] = useState(false);
+  const [rearCollectionOpen, setRearCollectionOpen] = useState(false);
+
   const hoverTargetRef = useRef<HoverTarget>(null);
+  const irDropFlashRef = useRef<{ bin: BinId; until: number } | null>(null);
 
   const stateRef = useRef({
     mode,
     selectedItem,
     isScanning,
+    preSortPhase,
     activeCategory,
     fillLevels,
     collectorUnlocked,
@@ -241,6 +297,8 @@ export function SmartBin3DStage({
     manualOpenLid,
     jammedLid,
     rearBayOpen,
+    liquidDoorOpen,
+    rearCollectionOpen,
     onToggleRearBay,
     onTriggerSample,
     onManualLidAction,
@@ -251,6 +309,7 @@ export function SmartBin3DStage({
     mode,
     selectedItem,
     isScanning,
+    preSortPhase,
     activeCategory,
     fillLevels,
     collectorUnlocked,
@@ -262,6 +321,8 @@ export function SmartBin3DStage({
     manualOpenLid,
     jammedLid,
     rearBayOpen,
+    liquidDoorOpen,
+    rearCollectionOpen,
     onToggleRearBay,
     onTriggerSample,
     onManualLidAction,
@@ -284,6 +345,10 @@ export function SmartBin3DStage({
     binRig: SmartBinRig;
     slots: SampleSlot[];
     activeFlight: FlightAnimation | null;
+    activePreSort: PreSortAnimation | null;
+    flyingStraw: THREE.Group;
+    liquidStreamGroup: THREE.Group;
+    foodDumpParticles: THREE.Group;
     draggingId: string | null;
   } | null>(null);
 
@@ -300,6 +365,17 @@ export function SmartBin3DStage({
     ctx.camera.position.copy(target).add(offset);
     ctx.controls.target.copy(target);
     ctx.controls.update();
+
+    if (presetKey === 'left') {
+      setLiquidDoorOpen(true);
+      setRearCollectionOpen(false);
+    } else if (presetKey === 'back') {
+      setLiquidDoorOpen(false);
+      setRearCollectionOpen(true);
+    } else {
+      setLiquidDoorOpen(false);
+      setRearCollectionOpen(false);
+    }
   }, []);
 
   const zoomBy = useCallback((factor: number) => {
@@ -453,14 +529,14 @@ export function SmartBin3DStage({
       });
     }
 
-    // 8 interactive waste samples on the tray
+    // 10 interactive waste samples arranged cleanly in a 5x2 grid on the front tray
     const slots: SampleSlot[] = [];
-    const cols = [-0.7, -0.235, 0.235, 0.7];
-    const rows = [0.56, 0.87];
+    const cols = [-0.76, -0.38, 0, 0.38, 0.76];
+    const rows = [0.54, 0.8];
 
     WASTE_SAMPLES.forEach((sample, idx) => {
-      const x = cols[idx % 4];
-      const z = rows[Math.floor(idx / 4)];
+      const x = cols[idx % 5];
+      const z = rows[Math.floor(idx / 5)];
       const homePos = new THREE.Vector3(x, 0.036, z);
 
       const padMat = new THREE.MeshBasicMaterial({
@@ -490,6 +566,59 @@ export function SmartBin3DStage({
     });
 
     const scanWorldFocus = binRig.scanFocusPoint.clone().add(new THREE.Vector3(0, 0, BIN_Z_OFFSET));
+    const worldLiquidGrate = binRig.liquidGrateTarget.clone().add(new THREE.Vector3(0, 0.02, BIN_Z_OFFSET + 0.02));
+    const worldStrawChute = binRig.strawChuteTarget.clone().add(new THREE.Vector3(0, 0, BIN_Z_OFFSET));
+    const worldOrganicHover = binRig.binDropTargets.organic.clone().add(new THREE.Vector3(0, 0.5, BIN_Z_OFFSET + 0.02));
+
+    // Reusable 3D effect proxies for pre-sort animations (cleanly disposed on unmount)
+    const flyingStraw = new THREE.Group();
+    flyingStraw.visible = false;
+    const fStrawShaft = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.0048, 0.0048, 0.19, 12),
+      new THREE.MeshStandardMaterial({ color: '#0f766e', roughness: 0.36 })
+    );
+    fStrawShaft.position.y = -0.028;
+    flyingStraw.add(fStrawShaft);
+    const fStrawBand = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.0051, 0.0051, 0.018, 12),
+      new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.45 })
+    );
+    fStrawBand.position.y = 0.042;
+    flyingStraw.add(fStrawBand);
+    scene.add(flyingStraw);
+
+    const liquidStreamGroup = new THREE.Group();
+    liquidStreamGroup.visible = false;
+    const teaStreamMat = new THREE.MeshStandardMaterial({
+      color: '#c6905c',
+      transparent: true,
+      opacity: 0.85,
+      roughness: 0.2,
+    });
+    const streamCore = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0085, 0.145, 10), teaStreamMat);
+    streamCore.position.y = -0.072;
+    liquidStreamGroup.add(streamCore);
+    for (let d = 0; d < 3; d++) {
+      const drop = new THREE.Mesh(new THREE.SphereGeometry(0.0065, 8, 8), teaStreamMat);
+      drop.position.set((d - 1) * 0.012, -0.04 - d * 0.04, (d % 2) * 0.008);
+      liquidStreamGroup.add(drop);
+    }
+    scene.add(liquidStreamGroup);
+
+    const foodDumpParticles = new THREE.Group();
+    foodDumpParticles.visible = false;
+    const pRiceMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.72 });
+    const pMeatMat = new THREE.MeshStandardMaterial({ color: '#b45309', roughness: 0.5 });
+    const pVegMat = new THREE.MeshStandardMaterial({ color: '#16a34a', roughness: 0.55 });
+    for (let i = 0; i < 7; i++) {
+      const m = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(i % 3 === 1 ? 0.012 : 0.009, 0),
+        i % 3 === 0 ? pRiceMat : i % 3 === 1 ? pMeatMat : pVegMat
+      );
+      foodDumpParticles.add(m);
+    }
+    scene.add(foodDumpParticles);
+
     const trayCenter = new THREE.Vector3(0, 0.06, 0.72);
     const dragVec = scanWorldFocus.clone().sub(trayCenter);
     const dragSlopeNormal = new THREE.Vector3(0, -dragVec.z, dragVec.y).normalize();
@@ -512,6 +641,10 @@ export function SmartBin3DStage({
       binRig,
       slots,
       activeFlight: null,
+      activePreSort: null,
+      flyingStraw,
+      liquidStreamGroup,
+      foodDumpParticles,
       draggingId: null,
     };
     applyCameraPreset('default');
@@ -535,7 +668,16 @@ export function SmartBin3DStage({
     const pickInteractiveTarget = (): HoverTarget => {
       const cur = stateRef.current;
 
-      // Rear maintenance door & internal electronics PCBs are accessible whenever inspecting the bin
+      // Left liquid drain canister door, 3 rear collection doors & elevated rear electronics hatch are clickable in all modes
+      const liqDoorHits = raycaster.intersectObjects(binRig.liquidDoorHitMeshes, false);
+      if (liqDoorHits.length) {
+        return { kind: 'liquid-door' };
+      }
+      const rearColHits = raycaster.intersectObjects(binRig.rearCollectionDoorHitMeshes, false);
+      if (rearColHits.length) {
+        return { kind: 'rear-bin-door' };
+      }
+
       const rearDoorHits = raycaster.intersectObjects(binRig.rearBay.doorHitMeshes, false);
       if (rearDoorHits.length) {
         return { kind: 'rear-door' };
@@ -611,6 +753,14 @@ export function SmartBin3DStage({
 
       event.stopImmediatePropagation();
 
+      if (target.kind === 'liquid-door') {
+        setLiquidDoorOpen((v) => !v);
+        return;
+      }
+      if (target.kind === 'rear-bin-door') {
+        setRearCollectionOpen((v) => !v);
+        return;
+      }
       if (target.kind === 'rear-door') {
         stateRef.current.onToggleRearBay();
         return;
@@ -639,6 +789,13 @@ export function SmartBin3DStage({
         sceneRefs.current.draggingId = slot.sample.id;
         if (sceneRefs.current.activeFlight?.sampleId === slot.sample.id) {
           sceneRefs.current.activeFlight = null;
+        }
+        if (sceneRefs.current.activePreSort?.sampleId === slot.sample.id) {
+          sceneRefs.current.activePreSort = null;
+          sceneRefs.current.flyingStraw.visible = false;
+          sceneRefs.current.liquidStreamGroup.visible = false;
+          sceneRefs.current.foodDumpParticles.visible = false;
+          resetSampleSubparts(slot.mesh);
         }
       }
 
@@ -767,11 +924,17 @@ export function SmartBin3DStage({
       const smoothMed = 1 - Math.exp(-8 * dt);
       const smoothSlow = 1 - Math.exp(-6 * dt);
 
-      // 1. Front concealed header hatch & Rear electronics cabinet access door
+      // 1. Front concealed header hatch, Left liquid module door, 3 Rear collection doors & Upper Rear electronics door
       const serviceOpen = cur.mode === 'user' && (cur.manualMode || aiDown);
       rig.serviceDoorPivot.rotation.y = THREE.MathUtils.lerp(
         rig.serviceDoorPivot.rotation.y,
         serviceOpen ? SERVICE_DOOR_OPEN_ANGLE : 0,
+        smoothMed
+      );
+
+      rig.liquidDoorPivot.rotation.y = THREE.MathUtils.lerp(
+        rig.liquidDoorPivot.rotation.y,
+        cur.liquidDoorOpen || cur.collectorUnlocked ? LIQUID_DOOR_OPEN_ANGLE : 0,
         smoothMed
       );
 
@@ -829,13 +992,50 @@ export function SmartBin3DStage({
         } else if (cur.jammedLid === binId) {
           targetLidAngle = LID_JAM_ANGLE + Math.sin(tSec * 24) * 0.022;
         } else {
+          const isPreSortOrganicOpen =
+            cur.mode === 'user' &&
+            !cur.isScanning &&
+            cur.preSortPhase === 'dump-food' &&
+            binId === 'organic';
           const shouldOpen =
-            !cur.isScanning && (cur.activeCategory === binId || cur.manualOpenLid === binId);
+            !cur.isScanning &&
+            (cur.activeCategory === binId || cur.manualOpenLid === binId || isPreSortOrganicOpen);
           targetLidAngle = shouldOpen ? LID_OPEN_ANGLE : 0;
         }
 
         const hinge = rig.hinges[binId];
         hinge.rotation.x = THREE.MathUtils.lerp(hinge.rotation.x, targetLidAngle, smoothMed);
+
+        // 3 Individual Rear Collection Doors swing open ~79° on unlock or direct click
+        rig.rearCollectionDoorPivots[binId].rotation.y = THREE.MathUtils.lerp(
+          rig.rearCollectionDoorPivots[binId].rotation.y,
+          cur.rearCollectionOpen || cur.collectorUnlocked ? REAR_COLLECTION_DOOR_OPEN_ANGLE : 0,
+          smoothMed
+        );
+
+        // 3 Header Horizontal LED Light Bars glow dynamically per bin state
+        const barMat = rig.binLedMaterials[binId];
+        const isLitBin = Math.abs(targetLidAngle) > 0.1;
+        let targetBarIntensity = 0.92;
+        if (cur.aiHealth === 'diagnosing') {
+          targetBarIntensity = 0.65 + Math.max(0, Math.sin(tSec * 7 - idx * 1.4)) * 1.5;
+        } else if (cur.jammedLid === binId || (servoFaulted && !cur.jammedLid)) {
+          targetBarIntensity = 0.4 + Math.abs(Math.sin(tSec * 9)) * 1.8;
+        } else if (cur.isScanning) {
+          targetBarIntensity = 0.85 + Math.abs(Math.sin(tSec * 10 - idx * 0.8)) * 0.95;
+        } else if (isLitBin) {
+          targetBarIntensity = 2.35;
+        }
+        barMat.emissiveIntensity = THREE.MathUtils.lerp(barMat.emissiveIntensity, targetBarIntensity, smoothFast);
+
+        // Throat IR drop-confirmation optical beam brightens on active drop confirmation or open lid
+        const irFlashActive =
+          irDropFlashRef.current !== null &&
+          irDropFlashRef.current.bin === binId &&
+          now < irDropFlashRef.current.until;
+        const irMat = rig.irBeamMaterials[binId];
+        irMat.opacity = irFlashActive ? 0.98 : isLitBin ? 0.72 : 0.42;
+        irMat.color.set(irFlashActive ? '#fb923c' : '#ff4d1a');
 
         // Rear 3-channel relay LED mirrors each lid's actuator status
         const relayLed = rig.rearBay.relayLedMats[binId];
@@ -976,6 +1176,11 @@ export function SmartBin3DStage({
         ledIntensity = 1.6 + Math.sin(tSec * 14) * 0.6;
         ringOpacity = 0.65 + Math.sin(tSec * 12) * 0.2;
         ringScale = 1 + Math.sin(tSec * 10) * 0.06;
+      } else if (cur.preSortPhase !== null) {
+        ledHex = '#f59e0b';
+        ledIntensity = 1.55 + Math.sin(tSec * 8) * 0.35;
+        ringHex = '#f59e0b';
+        ringOpacity = 0.48;
       } else if (ctx.draggingId) {
         ringHex = '#4ade80';
         ringOpacity = 0.72;
@@ -1001,7 +1206,17 @@ export function SmartBin3DStage({
       rig.scanZoneMaterial.opacity = ringOpacity;
       rig.scanZoneRing.scale.setScalar(ringScale);
 
-      // 6. Waste samples animations
+      // 6. Waste samples & two-step pre-sort animations
+      if (ctx.activePreSort && cur.preSortPhase === null && !ctx.activeFlight) {
+        // Pre-sort interrupted before Phase 2 drop -> immediately clean up props & restore subparts
+        const abortedSlot = ctx.slots.find((s) => s.sample.id === ctx.activePreSort?.sampleId);
+        if (abortedSlot) resetSampleSubparts(abortedSlot.mesh);
+        ctx.activePreSort = null;
+        ctx.flyingStraw.visible = false;
+        ctx.liquidStreamGroup.visible = false;
+        ctx.foodDumpParticles.visible = false;
+      }
+
       for (const slot of ctx.slots) {
         const isBeingDragged = ctx.draggingId === slot.sample.id;
         const isCurrentSelected = cur.selectedItem.id === slot.sample.id;
@@ -1033,9 +1248,156 @@ export function SmartBin3DStage({
 
           if (p >= 1) {
             ctx.activeFlight = null;
+            resetSampleSubparts(slot.mesh);
             slot.mesh.position.copy(slot.homePos);
             slot.mesh.rotation.set(0, 0, 0);
             slot.mesh.scale.setScalar(flight.kind === 'drop' ? 0.05 : 1);
+          }
+          continue;
+        }
+
+        const pre = ctx.activePreSort;
+        if (pre && pre.sampleId === slot.sample.id && cur.preSortPhase === pre.kind) {
+          pre.progress = Math.min(1, pre.progress + dt / pre.durationSec);
+          const p = pre.progress;
+
+          if (pre.kind === 'drain-liquid') {
+            const hoverGratePos = worldLiquidGrate;
+            const readyPos = new THREE.Vector3(-0.46, 1.02, -0.22);
+
+            if (p < 0.24) {
+              const t = 1 - Math.pow(1 - p / 0.24, 2);
+              slot.mesh.position.lerpVectors(pre.startPos, hoverGratePos, t);
+              slot.mesh.position.y += Math.sin((p / 0.24) * Math.PI) * 0.14;
+              slot.mesh.rotation.set(0, 0, 0);
+              slot.mesh.scale.setScalar(THREE.MathUtils.lerp(pre.startScale, 1.08, t));
+            } else if (p < 0.84) {
+              slot.mesh.position.copy(hoverGratePos);
+              slot.mesh.scale.setScalar(1.08);
+            } else {
+              const t = (p - 0.84) / 0.16;
+              slot.mesh.position.lerpVectors(hoverGratePos, readyPos, t);
+              slot.mesh.scale.setScalar(1.05);
+            }
+
+            // Straw detaches & drops cleanly into the circular chute (0.22 -> 0.56)
+            const cupStraw = slot.mesh.getObjectByName('milk-tea-straw');
+            if (p >= 0.22 && p < 0.56) {
+              if (cupStraw) cupStraw.visible = false;
+              ctx.flyingStraw.visible = true;
+              const ts = (p - 0.22) / 0.34;
+              const strawStart = new THREE.Vector3(hoverGratePos.x + 0.01, hoverGratePos.y + 0.14, hoverGratePos.z);
+              const strawApex = new THREE.Vector3(worldStrawChute.x, worldStrawChute.y + 0.26, (hoverGratePos.z + worldStrawChute.z) / 2);
+              const strawHoleTop = new THREE.Vector3(worldStrawChute.x, worldStrawChute.y + 0.08, worldStrawChute.z);
+              const strawHoleBot = new THREE.Vector3(worldStrawChute.x, worldStrawChute.y - 0.07, worldStrawChute.z);
+              if (ts < 0.38) {
+                const u = ts / 0.38;
+                ctx.flyingStraw.position.lerpVectors(strawStart, strawApex, u);
+                ctx.flyingStraw.rotation.set(0, 0, THREE.MathUtils.lerp(-0.14, 0, u));
+              } else if (ts < 0.72) {
+                const u = (ts - 0.38) / 0.34;
+                ctx.flyingStraw.position.lerpVectors(strawApex, strawHoleTop, u);
+                ctx.flyingStraw.rotation.set(0, 0, 0);
+              } else {
+                const u = (ts - 0.72) / 0.28;
+                ctx.flyingStraw.position.lerpVectors(strawHoleTop, strawHoleBot, u);
+                ctx.flyingStraw.visible = u < 0.9;
+              }
+            } else if (p >= 0.56) {
+              if (cupStraw) cupStraw.visible = false;
+              ctx.flyingStraw.visible = false;
+            }
+
+            // Cup tilts and pours caramel milk tea onto the stainless grate (0.48 -> 0.84)
+            const cupLiquid = slot.mesh.getObjectByName('milk-tea-liquid');
+            if (p >= 0.48 && p < 0.84) {
+              const tp = (p - 0.48) / 0.36;
+              const tiltEnvelope = tp < 0.18 ? tp / 0.18 : tp > 0.84 ? (1 - tp) / 0.16 : 1;
+              slot.mesh.rotation.set(0, 0, tiltEnvelope * 1.92);
+              slot.mesh.position.y = hoverGratePos.y + 0.015;
+
+              const draining = tp > 0.12 && tp < 0.9;
+              ctx.liquidStreamGroup.visible = draining;
+              ctx.liquidStreamGroup.position.set(
+                hoverGratePos.x - 0.045,
+                hoverGratePos.y + 0.005,
+                hoverGratePos.z
+              );
+              ctx.liquidStreamGroup.children.forEach((ch, ci) => {
+                if (ci > 0) {
+                  ch.position.y = -0.02 - ((tp * 6 + ci * 0.33) % 1) * 0.12;
+                }
+              });
+
+              if (cupLiquid) {
+                const remaining = Math.max(0.02, 1 - tp * 1.06);
+                cupLiquid.scale.set(1, remaining, 1);
+                cupLiquid.visible = remaining > 0.05;
+              }
+            } else {
+              slot.mesh.rotation.set(0, 0, 0);
+              ctx.liquidStreamGroup.visible = false;
+              if (p >= 0.84 && cupLiquid) cupLiquid.visible = false;
+            }
+          } else {
+            // 'dump-food': hop-com-thua flies over HỮU CƠ, opens clam-shell lid, dumps leftover rice/meat, closes greasy empty box
+            const readyPos = new THREE.Vector3(-0.24, 1.04, -0.26);
+            const boxLid = slot.mesh.getObjectByName('food-box-lid');
+            const boxFood = slot.mesh.getObjectByName('food-leftover');
+
+            if (p < 0.28) {
+              const t = 1 - Math.pow(1 - p / 0.28, 2);
+              slot.mesh.position.lerpVectors(pre.startPos, worldOrganicHover, t);
+              slot.mesh.position.y += Math.sin((p / 0.28) * Math.PI) * 0.12;
+              slot.mesh.rotation.set(0, 0, 0);
+              slot.mesh.scale.setScalar(THREE.MathUtils.lerp(pre.startScale, 1.12, t));
+              if (boxLid) {
+                boxLid.rotation.x = THREE.MathUtils.lerp(-0.24, -1.55, t);
+              }
+            } else if (p < 0.8) {
+              const td = (p - 0.28) / 0.52;
+              const tiltEnv = td < 0.22 ? td / 0.22 : td > 0.78 ? (1 - td) / 0.22 : 1;
+              slot.mesh.position.copy(worldOrganicHover);
+              slot.mesh.rotation.set(tiltEnv * 1.95, 0, tiltEnv * 0.22);
+              slot.mesh.scale.setScalar(1.12);
+              if (boxLid) boxLid.rotation.x = -1.55;
+
+              if (td > 0.24 && td < 0.82) {
+                if (boxFood) boxFood.visible = false;
+                ctx.foodDumpParticles.visible = true;
+                const fallT = (td - 0.24) / 0.58;
+                ctx.foodDumpParticles.position.set(
+                  worldOrganicHover.x,
+                  worldOrganicHover.y - 0.04 - fallT * 0.34,
+                  worldOrganicHover.z + 0.02
+                );
+                ctx.foodDumpParticles.children.forEach((bit, bi) => {
+                  const spread = (bi - 3) * 0.015;
+                  bit.position.set(
+                    spread * (0.6 + fallT),
+                    Math.sin(bi * 2.1) * 0.018 - fallT * (bi % 2) * 0.04,
+                    Math.cos(bi * 1.7) * 0.015
+                  );
+                });
+                if (!pre.irFlashed && fallT > 0.32) {
+                  pre.irFlashed = true;
+                  irDropFlashRef.current = { bin: 'organic', until: now + 850 };
+                }
+              } else {
+                ctx.foodDumpParticles.visible = false;
+                if (td >= 0.82 && boxFood) boxFood.visible = false;
+              }
+            } else {
+              const tr = (p - 0.8) / 0.2;
+              ctx.foodDumpParticles.visible = false;
+              if (boxFood) boxFood.visible = false;
+              slot.mesh.position.lerpVectors(worldOrganicHover, readyPos, tr);
+              slot.mesh.rotation.set(0, 0, 0);
+              slot.mesh.scale.setScalar(1.06);
+              if (boxLid) {
+                boxLid.rotation.x = THREE.MathUtils.lerp(-1.55, -0.06, tr);
+              }
+            }
           }
           continue;
         }
@@ -1202,6 +1564,7 @@ export function SmartBin3DStage({
     ctx.binRig.oledController.update({
       mode,
       isScanning,
+      preSortPhase,
       activeCategory,
       itemName: selectedItem.name,
       binLabel: selectedItem.binLabel,
@@ -1224,6 +1587,7 @@ export function SmartBin3DStage({
   }, [
     mode,
     isScanning,
+    preSortPhase,
     activeCategory,
     selectedItem,
     qrCountdown,
@@ -1241,12 +1605,41 @@ export function SmartBin3DStage({
     rebuildKey,
   ]);
 
+  // Start two-step pre-sort 3D animation (liquid drain + straw removal, or food dump into Organic)
+  useEffect(() => {
+    const ctx = sceneRefs.current;
+    if (!ctx || !preSortEvent) return;
+    const slot = ctx.slots.find((s) => s.sample.id === preSortEvent.sampleId);
+    if (!slot) return;
+
+    const itemCfg = WASTE_SAMPLES.find((w) => w.id === preSortEvent.sampleId);
+    const durationSec = Math.max(1.5, ((itemCfg?.preSort?.step1DurationMs ?? 2300) - 120) / 1000);
+    resetSampleSubparts(slot.mesh);
+    ctx.flyingStraw.visible = false;
+    ctx.liquidStreamGroup.visible = false;
+    ctx.foodDumpParticles.visible = false;
+    ctx.activePreSort = {
+      sampleId: slot.sample.id,
+      kind: preSortEvent.kind,
+      startPos: slot.mesh.position.clone(),
+      startScale: slot.mesh.scale.x,
+      progress: 0,
+      durationSec,
+      irFlashed: false,
+    };
+  }, [preSortEvent]);
+
   // Start the drop / reject flight animation for each new sorting decision
   useEffect(() => {
     const ctx = sceneRefs.current;
     if (!ctx || !dropEvent) return;
     const slot = ctx.slots.find((s) => s.sample.id === dropEvent.sampleId);
     if (!slot) return;
+
+    ctx.activePreSort = null;
+    ctx.flyingStraw.visible = false;
+    ctx.liquidStreamGroup.visible = false;
+    ctx.foodDumpParticles.visible = false;
 
     const startPos = slot.mesh.position.clone();
     const startScale = slot.mesh.scale.x;
@@ -1260,6 +1653,10 @@ export function SmartBin3DStage({
         progress: 0,
       };
     } else {
+      irDropFlashRef.current = {
+        bin: dropEvent.target as BinId,
+        until: performance.now() + 950,
+      };
       ctx.activeFlight = {
         sampleId: slot.sample.id,
         kind: 'drop',
@@ -1280,7 +1677,7 @@ export function SmartBin3DStage({
           Trình duyệt hiện chưa bật tăng tốc đồ họa WebGL
         </p>
         <p className="text-[0.875rem] text-[var(--muted)]">
-          Bạn vẫn có thể thao tác đầy đủ toàn bộ 8 mẫu rác, điều khiển mở nắp thủ công và chế độ Thu gom 3667 ở bảng điều khiển bên dưới.
+          Bạn vẫn có thể thao tác đầy đủ toàn bộ {WASTE_SAMPLES.length} mẫu rác, điều khiển mở nắp thủ công và chế độ Thu gom 3667 ở bảng điều khiển bên dưới.
         </p>
       </div>
     );

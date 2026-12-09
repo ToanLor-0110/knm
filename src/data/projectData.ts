@@ -1,4 +1,5 @@
 export type BinCategory = 'organic' | 'recycle' | 'residual' | 'reject';
+export type PreSortKind = 'drain-liquid' | 'dump-food';
 
 export interface MemberRoleTimeline {
   phase: string;
@@ -70,6 +71,13 @@ export interface WasteSampleItem {
   voiceGuidance: string;
   reminder: string;
   fillIncrement: number;
+  preSort?: {
+    kind: PreSortKind;
+    step1Title: string;
+    step1Detail: string;
+    step1DurationMs: number;
+    organicFillIncrement?: number;
+  };
 }
 
 export const SITE_CONFIG = {
@@ -700,6 +708,49 @@ export const WASTE_SAMPLES: WasteSampleItem[] = [
     voiceGuidance: 'Camera không quan sát được bên trong túi kín. Xin mở túi và đưa từng món rác nhỏ trước mắt đọc.',
     reminder: 'Nguyên tắc an toàn AI: từ chối đoán bừa khi độ tin cậy thấp hoặc vật thể bị che khuất hoàn toàn.',
     fillIncrement: 0,
+  },
+  {
+    id: 'ly-tra-sua',
+    name: 'Ly trà sữa còn nước & ống hút',
+    materialNote: 'Ly nhựa PP còn nước đá · Kèm ống hút',
+    category: 'recycle',
+    binLabel: 'Tiền xử lý nước → Ngăn Tái chế (Xanh dương)',
+    confidence: 93.6,
+    points: 10,
+    voiceGuidance:
+      'Đã đổ sạch nước thừa và tách ống hút. Đang mở nắp ngăn xanh dương cho vỏ ly nhựa tái chế.',
+    reminder:
+      'Đổ sạch nước đá và tách ống hút tại khay bên trái giúp ngăn tái chế khô ráo, không bị mốc hay ướt giấy.',
+    fillIncrement: 7,
+    preSort: {
+      kind: 'drain-liquid',
+      step1Title: 'Bước 1/2 · Đổ nước thừa & bỏ ống hút',
+      step1Detail:
+        'Phát hiện ly còn nước thừa & ống hút. Đang hướng dẫn đổ nước tại khay ĐỔ NƯỚC THỪA và bỏ ống hút vào khe tròn trước khi mở ngăn Tái chế.',
+      step1DurationMs: 2400,
+    },
+  },
+  {
+    id: 'hop-com-thua',
+    name: 'Hộp thức ăn còn cơm thừa',
+    materialNote: 'Hộp nhựa/xốp còn thức ăn · Dính dầu mỡ',
+    category: 'residual',
+    binLabel: 'Đổ thức ăn (Hữu cơ) → Vỏ hộp (Rác còn lại)',
+    confidence: 91.8,
+    points: 10,
+    voiceGuidance:
+      'Đã tách thức ăn thừa vào ngăn Hữu cơ. Vỏ hộp dính dầu mỡ mặc định chuyển sang ngăn xám Rác còn lại để chống nhiễm chéo nhựa tái chế.',
+    reminder:
+      'Theo quy tắc an toàn chống nhiễm bẩn mẻ nhựa tái chế, vỏ hộp đựng đồ ăn đã dính dầu mỡ sau khi đổ thức ăn sẽ mặc định vào Ngăn Rác còn lại mà không cần quét lại.',
+    fillIncrement: 8,
+    preSort: {
+      kind: 'dump-food',
+      step1Title: 'Bước 1/2 · Đổ thức ăn thừa vào Ngăn Hữu cơ',
+      step1Detail:
+        'Phát hiện hộp còn thức ăn thừa! Đang mở tạm ngăn Hữu cơ (Xanh lá) để đổ bỏ thức ăn, sau đó tự động chuyển vỏ hộp dính dầu mỡ sang Ngăn Rác còn lại.',
+      step1DurationMs: 2300,
+      organicFillIncrement: 6,
+    },
   },
 ];
 

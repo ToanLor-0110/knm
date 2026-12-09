@@ -17,10 +17,11 @@ import {
 import {
   BIN_COMPARTMENTS,
   type BinCategory,
+  type PreSortKind,
   WASTE_SAMPLES,
   type WasteSampleItem,
 } from '../data/projectData';
-import { SmartBin3DStage, type DropEvent } from './SmartBin3DStage';
+import { SmartBin3DStage, type DropEvent, type PreSortEvent } from './SmartBin3DStage';
 import type { AiFaultType, AiHealth, BinId } from './three/smartBinMeshes';
 
 type SampleTone = 'organic' | 'recycle' | 'residual' | 'negative' | 'warning';
@@ -276,6 +277,8 @@ export function SmartBinSimulator() {
   const [qrClaimed, setQrClaimed] = useState(false);
   const [scanId, setScanId] = useState('3667-INIT');
   const [dropEvent, setDropEvent] = useState<DropEvent | null>(null);
+  const [preSortPhase, setPreSortPhase] = useState<PreSortKind | null>(null);
+  const [preSortEvent, setPreSortEvent] = useState<PreSortEvent | null>(null);
 
   // Manual override, fault simulation & hardware repair system
   const [aiHealth, setAiHealth] = useState<AiHealth>('online');
@@ -311,12 +314,14 @@ export function SmartBinSimulator() {
 
   // Timer & stale-callback guards across AI scans, QR countdown, and multi-step hardware repair
   const scanTimeoutRef = useRef<number | null>(null);
+  const preSortTimeoutRef = useRef<number | null>(null);
   const qrIntervalRef = useRef<number | null>(null);
   const repairTimersRef = useRef<number[]>([]);
   const runIdRef = useRef(0);
   const repairRunIdRef = useRef(0);
   const scanSeqRef = useRef(102);
   const dropSeqRef = useRef(0);
+  const preSortSeqRef = useRef(0);
   const claimedScanIdRef = useRef<string | null>(null);
 
   const aiHealthRef = useRef<AiHealth>(aiHealth);
@@ -333,6 +338,10 @@ export function SmartBinSimulator() {
     if (scanTimeoutRef.current !== null) {
       window.clearTimeout(scanTimeoutRef.current);
       scanTimeoutRef.current = null;
+    }
+    if (preSortTimeoutRef.current !== null) {
+      window.clearTimeout(preSortTimeoutRef.current);
+      preSortTimeoutRef.current = null;
     }
     if (qrIntervalRef.current !== null) {
       window.clearInterval(qrIntervalRef.current);
@@ -374,6 +383,7 @@ export function SmartBinSimulator() {
     if (
       mode !== 'user' ||
       isScanning ||
+      preSortPhase !== null ||
       decisionSource === 'manual' ||
       activeCategory === null ||
       activeCategory === 'reject' ||
@@ -411,7 +421,7 @@ export function SmartBinSimulator() {
         qrIntervalRef.current = null;
       }
     };
-  }, [mode, isScanning, decisionSource, activeCategory, qrClaimed, hasCountdownRemaining]);
+  }, [mode, isScanning, preSortPhase, decisionSource, activeCategory, qrClaimed, hasCountdownRemaining]);
 
   const handleSelectSample = (item: WasteSampleItem) => {
     if (aiHealthRef.current === 'diagnosing') {
@@ -428,6 +438,7 @@ export function SmartBinSimulator() {
 
     setMode('user');
     setSelectedItem(item);
+    setPreSortPhase(null);
     setActiveCategory(null);
     setManualOpenLid(null);
     setJammedLid(null);
@@ -501,6 +512,63 @@ export function SmartBinSimulator() {
           return;
         }
 
+        if (item.preSort) {
+          const pre = item.preSort;
+          setIsScanning(false);
+          setPreSortPhase(pre.kind);
+          preSortSeqRef.current += 1;
+          setPreSortEvent({ seq: preSortSeqRef.current, sampleId: item.id, kind: pre.kind });
+
+          preSortTimeoutRef.current = window.setTimeout(() => {
+            if (runIdRef.current !== currentRunId) return;
+            preSortTimeoutRef.current = null;
+
+            if (pre.kind === 'dump-food' && pre.organicFillIncrement) {
+              const inc = pre.organicFillIncrement;
+              setFillLevels((prev) => ({
+                ...prev,
+                organic: Math.min(100, prev.organic + inc),
+              }));
+            }
+
+            setPreSortPhase(null);
+            setActiveCategory(item.category);
+            setQrCountdown(10);
+            emitDrop(item.id, item.category);
+
+            const targetBin = item.category as BinId;
+            setFillLevels((prev) => ({
+              ...prev,
+              [targetBin]: Math.min(100, prev[targetBin] + item.fillIncrement),
+            }));
+
+            setRecentLogs((prev) =>
+              [
+                {
+                  id: nextId,
+                  itemName: item.name,
+                  binLabel: item.binLabel,
+                  category: item.category,
+                  tone: getSampleTone(item),
+                  confidence: item.confidence,
+                  pointsAwarded: 0,
+                  qrClaimed: false,
+                  timestamp: nowTimeString(),
+                  source: 'ai' as const,
+                },
+                ...prev,
+              ].slice(0, MAX_RECENT_LOGS)
+            );
+
+            setSessionStats((prev) => ({
+              ...prev,
+              totalAttempts: prev.totalAttempts + 1,
+              validAcceptedCount: prev.validAcceptedCount + 1,
+            }));
+          }, pre.step1DurationMs);
+          return;
+        }
+
         const isAccepted = item.category !== 'reject';
         setIsScanning(false);
         setActiveCategory(item.category);
@@ -556,6 +624,7 @@ export function SmartBinSimulator() {
     clearScanAndQrTimers();
     runIdRef.current += 1;
     cancelSpeech();
+    setPreSortPhase(null);
 
     const binInfo = BIN_COMPARTMENTS.find((b) => b.id === bin);
     const binName = binInfo?.name ?? bin;
@@ -675,6 +744,7 @@ export function SmartBinSimulator() {
     } else {
       clearScanAndQrTimers();
       setIsScanning(false);
+      setPreSortPhase(null);
       setQrCountdown(0);
       setManualMode(true);
       setOverrideNotice(
@@ -693,6 +763,7 @@ export function SmartBinSimulator() {
     const wasScanning = isScanning;
     setMode('user');
     setIsScanning(false);
+    setPreSortPhase(null);
     setQrCountdown(0);
     setQrClaimed(false);
     setAiHealth('fault');
@@ -738,6 +809,7 @@ export function SmartBinSimulator() {
 
     setMode('user');
     setIsScanning(false);
+    setPreSortPhase(null);
     setAwaitingManual(false);
     setActiveCategory(null);
     setManualOpenLid(null);
@@ -783,9 +855,11 @@ export function SmartBinSimulator() {
     clearScanAndQrTimers();
     runIdRef.current += 1;
     cancelSpeech();
+    setPreSortPhase(null);
 
     if (nextMode === 'collector') {
       setIsScanning(false);
+      setPreSortPhase(null);
       setActiveCategory(null);
       setAwaitingManual(false);
       setManualOpenLid(null);
@@ -922,7 +996,23 @@ export function SmartBinSimulator() {
             spokenText: '',
             note: 'Đang đối chiếu danh mục tiếp nhận và ngưỡng an toàn đầu vào.',
           }
-        : awaitingManual
+        : preSortPhase !== null && selectedItem.preSort
+          ? {
+              pill: preSortPhase === 'drain-liquid' ? 'Tiền xử lý · Bước 1/2' : 'Tách thức ăn · Bước 1/2',
+              pillStyle: { backgroundColor: 'var(--ui-pill-warn-bg)', color: 'var(--ui-pill-warn-ink)' },
+              title: selectedItem.preSort.step1Title,
+              detail: selectedItem.preSort.step1Detail,
+              confidenceLabel: `${selectedItem.confidence}%`,
+              barWidth: '55%',
+              barColor: 'var(--warning)',
+              speaker: `Loa thông báo: “${selectedItem.preSort.step1Detail}”`,
+              spokenText: selectedItem.preSort.step1Detail,
+              note:
+                preSortPhase === 'drain-liquid'
+                  ? 'Bước 2 sẽ tự động mở Ngăn Tái chế cho vỏ ly nhựa rỗng và cấp mã QR.'
+                  : 'Bước 2 sẽ tự động đóng Ngăn Hữu cơ và chuyển vỏ hộp dính dầu mỡ sang Ngăn Rác còn lại.',
+            }
+          : awaitingManual
           ? {
               pill:
                 faultType === 'servo-jam'
@@ -1116,6 +1206,8 @@ export function SmartBinSimulator() {
             mode={mode}
             selectedItem={selectedItem}
             isScanning={isScanning}
+            preSortPhase={preSortPhase}
+            preSortEvent={preSortEvent}
             activeCategory={activeCategory}
             qrCountdown={qrCountdown}
             qrClaimed={qrClaimed}
@@ -1253,7 +1345,11 @@ export function SmartBinSimulator() {
                   </span>
                   <span
                     className={`tabular font-semibold ${
-                      awaitingManual || isManualResult || manualOpenLid || aiHealth === 'diagnosing'
+                      preSortPhase !== null ||
+                      awaitingManual ||
+                      isManualResult ||
+                      manualOpenLid ||
+                      aiHealth === 'diagnosing'
                         ? 'text-[#fbbf24]'
                         : !isScanning && activeCategory === 'reject'
                           ? activeTone === 'warning'
@@ -1268,7 +1364,9 @@ export function SmartBinSimulator() {
                       ? `Sửa chữa ${repairStep}/3`
                       : isScanning
                         ? 'Đang quét...'
-                        : awaitingManual || isManualResult || manualOpenLid
+                        : preSortPhase !== null
+                          ? 'Bước 1/2'
+                          : awaitingManual || isManualResult || manualOpenLid
                           ? 'Thủ công'
                           : activeCategory === null
                             ? aiHealth === 'fault'
@@ -1300,6 +1398,20 @@ export function SmartBinSimulator() {
                     <p className="text-[1rem] font-bold">Đang nhận diện vật thể...</p>
                     <p className="text-[0.8125rem] text-[#cbd6df]">
                       Tạm khóa phát mã QR cho tới khi phân loại hoàn tất.
+                    </p>
+                  </div>
+                ) : preSortPhase !== null ? (
+                  <div className="flex flex-col items-center justify-center text-center py-4 gap-2">
+                    <AlertTriangle size={34} className="text-[#fbbf24]" />
+                    <p className="text-[1rem] font-bold">
+                      {preSortPhase === 'drain-liquid'
+                        ? 'Bước 1/2: Đổ nước thừa & bỏ ống hút'
+                        : 'Bước 1/2: Đổ thức ăn thừa (Hữu cơ)'}
+                    </p>
+                    <p className="text-[0.8125rem] text-[#cbd6df]">
+                      {preSortPhase === 'drain-liquid'
+                        ? 'Chờ hoàn tất đổ nước ở khay trái để mở Ngăn Tái chế và cấp QR.'
+                        : 'Đang mở tạm Ngăn Hữu cơ trước khi chuyển vỏ hộp bẩn sang Rác còn lại.'}
                     </p>
                   </div>
                 ) : awaitingManual ? (
@@ -1405,7 +1517,11 @@ export function SmartBinSimulator() {
                     ? `Tiến trình khôi phục: Bước ${repairStep}/3`
                     : isScanning
                       ? `Đang phân tích: ${selectedItem.name}`
-                      : awaitingManual
+                      : preSortPhase !== null
+                        ? preSortPhase === 'drain-liquid'
+                          ? 'Tiền xử lý: Đổ nước thừa & bỏ ống hút'
+                          : 'Tiền xử lý: Đổ thức ăn thừa vào Ngăn Hữu cơ'
+                        : awaitingManual
                         ? `Đang giữ vật thể: ${selectedItem.name}`
                         : isManualResult && manualBinInfo
                           ? `Ngăn kích hoạt: ${manualBinInfo.name} (thủ công)`
@@ -1432,8 +1548,11 @@ export function SmartBinSimulator() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {BIN_COMPARTMENTS.map((bin) => {
                   const isJammed = jammedLid === bin.id;
+                  const isPreSortOrganicOpen = preSortPhase === 'dump-food' && bin.id === 'organic';
                   const isOpen =
-                    !isScanning && !isJammed && (activeCategory === bin.id || manualOpenLid === bin.id);
+                    !isScanning &&
+                    !isJammed &&
+                    (activeCategory === bin.id || manualOpenLid === bin.id || isPreSortOrganicOpen);
                   const level = fillLevels[bin.id];
                   return (
                     <div
@@ -1479,7 +1598,13 @@ export function SmartBinSimulator() {
                                 : { backgroundColor: 'var(--surface)', color: 'var(--muted)' }
                           }
                         >
-                          {isJammed ? 'KẸT NẮP' : isOpen ? 'MỞ NẮP' : 'ĐANG ĐÓNG'}
+                          {isJammed
+                            ? 'KẸT NẮP'
+                            : isPreSortOrganicOpen
+                              ? 'ĐỔ THỨC ĂN'
+                              : isOpen
+                                ? 'MỞ NẮP'
+                                : 'ĐANG ĐÓNG'}
                         </span>
                       </div>
 
