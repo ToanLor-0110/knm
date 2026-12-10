@@ -310,7 +310,7 @@ export function ContractPage() {
                 <code>public/images/</code> và gán vào <code>signedContractImageUrl</code>).
               </p>
               <Link to="/hoat-dong#bien-ban" className="btn-secondary shrink-0">
-                Xem 3 biên bản họp PDF
+                Xem 5 biên bản họp PDF
               </Link>
             </div>
           )}

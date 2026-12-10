@@ -4,6 +4,7 @@ import { ArrowRight } from 'lucide-react';
 import {
   BIN_COMPARTMENTS,
   EVIDENCE_GALLERY,
+  MEETING_MINUTES,
   SITE_CONFIG,
   TEAM_MEMBERS,
   WASTE_STATISTICS,
@@ -331,9 +332,9 @@ export function HomePage() {
           <figure className="m-0 lg:col-span-6 bg-[var(--surface)] p-6 md:p-8 flex items-center justify-center overflow-clip">
             <img
               src={SITE_CONFIG.posterUrl}
-              alt="Poster chính thức dự án Thùng Rác AI Phân Loại Thông Minh của Nhóm 06"
-              width={544}
-              height={769}
+              alt="Poster chính thức dự án Thùng Rác AI Phân Loại Thông Minh của Nhóm 06 với mô hình cải tiến 3 cụm"
+              width={864}
+              height={1152}
               loading="lazy"
               className="w-full h-auto max-h-[640px] object-contain drift-photo"
             />
@@ -456,7 +457,7 @@ export function HomePage() {
           <div className="lg:col-span-6">
             <h2 className="t-head text-[var(--ink)]">Hoạt động nhóm và minh chứng</h2>
             <p className="t-body text-[var(--body)] mt-3">
-              Toàn bộ 3 biên bản họp tuần, bảng tiến độ 5 giai đoạn và ảnh thực tế quá trình vẽ mindmap tại khu tự học.
+              Toàn bộ {MEETING_MINUTES.length} biên bản họp tuần, bảng tiến độ 5 giai đoạn và ảnh thực tế quá trình vẽ mindmap, chế tạo prototype tại khu tự học.
             </p>
           </div>
           <div className="lg:col-span-6 flex flex-wrap lg:justify-end gap-2">
@@ -546,7 +547,7 @@ export function HomePage() {
                 to="/hoat-dong#bien-ban"
                 className="t-body font-semibold text-[var(--accent-text)] hover:underline inline-flex items-center gap-1.5"
               >
-                <span>Mở 3 biên bản họp PDF</span>
+                <span>Mở {MEETING_MINUTES.length} biên bản họp PDF</span>
                 <ArrowRight size={16} />
               </Link>
             </figcaption>

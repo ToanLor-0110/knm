@@ -17,7 +17,7 @@ const QUICK_ROUTES = [
   {
     to: '/hoat-dong',
     title: 'Hoạt động & Biên bản',
-    desc: 'Lộ trình triển khai, 3 biên bản họp định kỳ và tài liệu PDF minh chứng.',
+    desc: 'Lộ trình triển khai, 5 biên bản họp định kỳ và tài liệu PDF minh chứng.',
   },
   {
     to: '/hop-dong',

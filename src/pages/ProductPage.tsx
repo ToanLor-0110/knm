@@ -226,14 +226,14 @@ export function ProductPage() {
           <figure className="m-0 lg:col-span-5 bg-[var(--surface)] p-5 flex flex-col items-center justify-center">
             <img
               src={SITE_CONFIG.posterUrl}
-              alt="Poster dự án Thùng Rác AI Phân Loại Thông Minh của Nhóm 06"
-              width={544}
-              height={769}
+              alt="Poster dự án Thùng Rác AI Phân Loại Thông Minh của Nhóm 06 với mô hình cải tiến 3 cụm"
+              width={864}
+              height={1152}
               loading="lazy"
               className="w-full max-w-[440px] h-auto object-contain"
             />
             <figcaption className="t-small text-[var(--muted)] mt-4">
-              Poster chính thức giới thiệu nguyên lý 3 bước sản phẩm
+              Poster chính thức giới thiệu cấu tạo 3 cụm cải tiến và nguyên lý 3 bước sản phẩm
             </figcaption>
           </figure>
 

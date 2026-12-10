@@ -45,8 +45,9 @@ export interface MeetingMinute {
   timeRange: string;
   location: string;
   goals: string[];
-  photoUrl: string;
+  photoUrl: string | null;
   photoAlt: string;
+  photoPosition?: string;
   pdfUrl: string;
   pdfName: string;
   summary: string;
@@ -57,6 +58,13 @@ export interface MeetingMinute {
     score?: string;
     outcome: string;
   }[];
+}
+
+export interface EvidenceGalleryItem {
+  src: string;
+  caption: string;
+  tag: string;
+  photoPosition?: string;
 }
 
 export interface WasteSampleItem {
@@ -117,7 +125,7 @@ export const SITE_CONFIG = {
   isConceptUsagePhoto: true,
   usagePhotoCaption:
     'Góc nhìn 45° mô hình cải tiến: nắp Tái chế mở rộng an toàn dưới cụm Camera AI, tách biệt khay nước thừa và trụ QR/NFC (Concept Render)',
-  posterUrl: './assets/poster.png',
+  posterUrl: './assets/poster.jpg',
   reportPdfUrl: './docs/cuon-bao-cao-y-tuong.pdf',
 };
 
@@ -288,6 +296,8 @@ export const TEAM_MEMBERS: TeamMember[] = [
     meetingHighlights: [
       'Biên bản lần 2 (24/10): Dẫn dắt bài thuyết trình, làm rõ tính minh bạch của dự án (Đánh giá: 23,75%).',
       'Biên bản lần 3 (01/11): Đề xuất phương án xử lý đầu ra tách luồng rõ ràng cho từng ngăn chứa.',
+      'Biên bản lần 4 (13/11): Hoàn thành phương án thu gom tối ưu (20%) và nhận phụ trách chính chế tạo prototype, mua vật tư.',
+      'Biên bản lần 5 (30/11): Hoàn thiện nguyên mẫu prototype đúng hạn (20%) và nhận phụ trách Slide công việc các thành viên.',
     ],
   },
   {
@@ -333,6 +343,8 @@ export const TEAM_MEMBERS: TeamMember[] = [
     meetingHighlights: [
       'Biên bản lần 2 (24/10): Trình bày mạch lạc cấu trúc và nguyên lý vận hành thùng rác AI (Đánh giá: 23,75%).',
       'Biên bản lần 3 (01/11): Chốt lộ trình kiểm thử 6–10 loại rác phổ biến và tiêu chí từ chối dự đoán.',
+      'Biên bản lần 4 (13/11): Hoàn thành cải tiến hệ thống nhận diện phân loại rác (20%) và nhận chế tạo prototype chính, thiết kế poster.',
+      'Biên bản lần 5 (30/11): Hoàn thiện sản phẩm prototype và poster đúng hạn (20%), đảm nhiệm Slide tóm tắt nội dung cuối kỳ.',
     ],
   },
   {
@@ -378,6 +390,8 @@ export const TEAM_MEMBERS: TeamMember[] = [
     meetingHighlights: [
       'Biên bản lần 2 (24/10): Giải thích ngắn gọn, đúng giờ về tính ổn định và khả năng triển khai thực tế (Đánh giá: 23,75%).',
       'Biên bản lần 3 (01/11): Đề xuất giấu bo mạch trong khoang khóa bảo vệ và thiết kế nắp mở thủ công dự phòng.',
+      'Biên bản lần 4 (13/11): Hoàn thành phương án dự phòng sự cố toàn diện (20%) và nhận phụ trách xây dựng website, sản xuất video.',
+      'Biên bản lần 5 (30/11): Hoàn thiện hệ thống website và video quảng bá sản phẩm (20%), đảm nhiệm Slide minh chứng thực hiện của nhóm.',
     ],
   },
   {
@@ -423,6 +437,8 @@ export const TEAM_MEMBERS: TeamMember[] = [
     meetingHighlights: [
       'Biên bản lần 2 (24/10): Tổng kết vấn đề ý thức phân loại rác kết hợp cơ chế tích điểm thưởng (Đánh giá: 23,75%).',
       'Biên bản lần 3 (01/11): Chuẩn hóa danh mục tiếp nhận cho 3 ngăn để không bị chồng lấn giữa "Nhựa" và "Tái chế".',
+      'Biên bản lần 4 (13/11): Hoàn thiện phạm vi ngăn rác hỗn hợp (20%) và nhận phụ làm prototype, làm website, thiết kế poster.',
+      'Biên bản lần 5 (30/11): Hoàn thành đầy đủ đầu việc sản phẩm giai đoạn chế tạo (20%), nhận Slide công việc thành viên, minh chứng và tổng kết.',
     ],
   },
   {
@@ -467,7 +483,9 @@ export const TEAM_MEMBERS: TeamMember[] = [
     ],
     meetingHighlights: [
       'Biên bản lần 1 (19/10): Hoàn thành tô màu mindmap đúng thời hạn và thống nhất chủ đề môi trường (Đánh giá: 20%).',
-      'Biên bản lần 3 (01/11): Rút kinh nghiệm từ lần 2, hoàn thành chuẩn hóa cơ chế màn hình QR nhận thưởng 10s.',
+      'Biên bản lần 3 (01/11): Rút kinh nghiệm từ lần 2, hoàn thành chuẩn hóa cơ chế màn hình QR nhận thưởng.',
+      'Biên bản lần 4 (13/11): Xây dựng hoàn chỉnh hệ thống tuyên dương, tích điểm tự nguyện (20%) và nhận phụ làm sản phẩm prototype.',
+      'Biên bản lần 5 (30/11): Hoàn thiện hỗ trợ lắp ráp prototype đúng hạn (20%) và nhận phụ trách Slide mở đầu, Slide tài liệu tham khảo.',
     ],
   },
 ];
@@ -610,9 +628,56 @@ export const MEETING_MINUTES: MeetingMinute[] = [
       { member: 'Vũ Minh Tuấn', task: 'Nghiên cứu hoàn thiện khả năng nhận diện của AI', window: '01/11 – 12/11', score: '23,75%', outcome: 'Cải tiến mô hình thị giác cho 6–10 loại phổ biến' },
     ],
   },
+  {
+    id: 'lan-4',
+    label: 'Biên bản họp lần 4',
+    date: '13/11/2026',
+    timeRange: '11h00 – 15h30',
+    location: 'Khu tự học Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM',
+    goals: [
+      'Đánh giá kết quả hoàn thiện các đầu việc cải tiến ý tưởng Thùng Rác AI giai đoạn 01/11 – 12/11 (mỗi thành viên đạt 20%).',
+      'Phân công đầy đủ các hạng mục chế tạo sản phẩm prototype, thiết kế poster, lập trình website và sản xuất video.',
+    ],
+    photoUrl: './assets/meeting-4.jpg',
+    photoAlt: 'Ảnh chụp buổi họp nhóm lần 4 ngày 13/11 tại khu tự học: cả nhóm cắt ghép bìa carton làm prototype kết hợp rà soát nội dung trên laptop',
+    photoPosition: '50% 24%',
+    pdfUrl: './docs/bien-ban-hop-lan-4.pdf',
+    pdfName: 'BIÊN BẢN HỌP NHÓM (lần 4 - 13.11).pdf',
+    summary: 'Các thành viên đều hoàn thành tốt phần việc cải tiến giai đoạn trước (đạt 20% mỗi người), đồng thời thống nhất phân công trọn vẹn giai đoạn làm poster, chế tạo prototype, website và video.',
+    workItems: [
+      { member: 'Hồ Gia Bảo', task: 'Phụ làm sản phẩm prototype', window: '17/11 – 24/11', score: '20%', outcome: 'Hoàn thiện sản phẩm prototype đúng hạn' },
+      { member: 'Đào Nguyễn Anh Khoa', task: 'Làm website, phụ làm prototype, làm poster', window: '13/11 – 24/11', score: '20%', outcome: 'Hoàn thiện sản phẩm prototype, website và poster đúng hạn' },
+      { member: 'Đỗ Thị Nam Phương', task: 'Làm sản phẩm prototype chính, mua đồ dùng để làm sản phẩm', window: '13/11 – 24/11', score: '20%', outcome: 'Có đầy đủ vật tư và hoàn thiện sản phẩm prototype đúng hạn' },
+      { member: 'Phan Gia Toàn', task: 'Làm website, làm video', window: '13/11 – 30/11', score: '20%', outcome: 'Xây dựng hệ thống website và video quảng bá cho sản phẩm' },
+      { member: 'Vũ Minh Tuấn', task: 'Làm sản phẩm prototype chính, thiết kế poster', window: '13/11 – 24/11', score: '20%', outcome: 'Hoàn thiện sản phẩm prototype và poster đúng hạn' },
+    ],
+  },
+  {
+    id: 'lan-5',
+    label: 'Biên bản họp lần 5',
+    date: '30/11/2026',
+    timeRange: '11h00 – 15h30',
+    location: 'Khu tự học Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM',
+    goals: [
+      'Đánh giá kết quả hoàn thành sản phẩm prototype, poster, website và video quảng bá (cả 5 thành viên đạt 20%).',
+      'Phân công đầy đủ các hạng mục thiết kế bộ slide thuyết trình tổng kết cuối kỳ cho từng thành viên.',
+    ],
+    photoUrl: null,
+    photoAlt: '',
+    pdfUrl: './docs/bien-ban-hop-lan-5.pdf',
+    pdfName: 'BIÊN BẢN HỌP NHÓM (lần 5 - 30.11).pdf',
+    summary: 'Cả 5 thành viên hoàn thành tốt giai đoạn chế tạo prototype, poster, website và video (20% mỗi người), đồng thời chốt phân công chi tiết toàn bộ slide thuyết trình cuối kỳ.',
+    workItems: [
+      { member: 'Hồ Gia Bảo', task: 'Làm Slide mở đầu, Slide tài liệu tham khảo', window: '01/12 – 02/12', score: '20%', outcome: 'Hoàn thiện slide đúng thời hạn' },
+      { member: 'Đào Nguyễn Anh Khoa', task: 'Làm Slide trình bày công việc thành viên, Slide minh chứng thực hiện của nhóm, Slide tổng kết', window: '01/12 – 02/12', score: '20%', outcome: 'Hoàn thiện slide đúng thời hạn' },
+      { member: 'Đỗ Thị Nam Phương', task: 'Làm Slide trình bày công việc đã làm của các thành viên', window: '01/12 – 02/12', score: '20%', outcome: 'Hoàn thiện slide đúng thời hạn' },
+      { member: 'Phan Gia Toàn', task: 'Làm Slide minh chứng thực hiện của nhóm', window: '01/12 – 02/12', score: '20%', outcome: 'Hoàn thiện slide đúng thời hạn' },
+      { member: 'Vũ Minh Tuấn', task: 'Làm Slide tóm tắt nội dung', window: '01/12 – 02/12', score: '20%', outcome: 'Hoàn thiện slide đúng thời hạn' },
+    ],
+  },
 ];
 
-export const EVIDENCE_GALLERY = [
+export const EVIDENCE_GALLERY: EvidenceGalleryItem[] = [
   {
     src: './assets/mindmap-1.jpg',
     caption: 'Cả nhóm thảo luận hoàn thiện các nhánh nội dung trên khổ giấy A0 tại khu tự học FIT@HCMUS.',
@@ -642,6 +707,12 @@ export const EVIDENCE_GALLERY = [
     src: './assets/meeting-3.jpg',
     caption: 'Họp trực tuyến lần 3 (01/11): Đánh giá thuyết trình và phân công cải tiến prototype.',
     tag: 'Đánh giá cải tiến',
+  },
+  {
+    src: './assets/meeting-4.jpg',
+    caption: 'Họp nhóm lần 4 (13/11) tại khu tự học: cắt ghép mô hình prototype bìa carton và triển khai website, poster, video.',
+    tag: 'Chế tạo prototype',
+    photoPosition: '50% 24%',
   },
 ];
 

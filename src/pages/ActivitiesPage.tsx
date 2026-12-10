@@ -45,7 +45,7 @@ export function ActivitiesPage() {
                 data-load
                 style={{ ['--d' as string]: '45ms' }}
               >
-                Theo dõi lộ trình 50 ngày ({SITE_CONFIG.projectWindow}) qua 5 giai đoạn từ Biểu đồ Gantt, kèm toàn văn 3 biên bản PDF và ảnh minh chứng thực tế.
+                Theo dõi lộ trình 50 ngày ({SITE_CONFIG.projectWindow}) qua 5 giai đoạn từ Biểu đồ Gantt, kèm toàn văn {MEETING_MINUTES.length} biên bản PDF và ảnh minh chứng thực tế.
               </p>
             </div>
 
@@ -60,7 +60,7 @@ export function ActivitiesPage() {
                 <span>Mở Cuốn báo cáo ý tưởng PDF</span>
               </a>
               <Link to="/hoat-dong#bien-ban" className="btn-secondary">
-                <span>Xem 3 biên bản họp</span>
+                <span>Xem {MEETING_MINUTES.length} biên bản họp</span>
               </Link>
             </div>
           </div>
@@ -82,7 +82,9 @@ export function ActivitiesPage() {
             </div>
             <div className="bg-[var(--bin-recycle)] text-[var(--bin-recycle-ink)] p-5 flex flex-col justify-between">
               <span className="t-small opacity-90">Họp định kỳ</span>
-              <span className="font-bold text-[1.75rem] tabular mt-2">3 biên bản</span>
+              <span className="font-bold text-[1.75rem] tabular mt-2">
+                {MEETING_MINUTES.length} biên bản
+              </span>
             </div>
           </div>
         </div>
@@ -193,18 +195,39 @@ export function ActivitiesPage() {
           {MEETING_MINUTES.map((meeting) => (
             <article key={meeting.id} className="bg-[var(--paper)] p-5 md:p-7">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                {/* Left: Proof Photo & PDF Actions */}
+                {/* Left: Proof Photo (or clean PDF-only card) & PDF Actions */}
                 <div className="lg:col-span-5 flex flex-col gap-3">
-                  <figure className="m-0 overflow-clip bg-[var(--surface)] aspect-[16/10]">
-                    <img
-                      src={meeting.photoUrl}
-                      alt={meeting.photoAlt}
-                      width={960}
-                      height={600}
-                      loading="lazy"
-                      className="w-full h-full object-cover"
-                    />
-                  </figure>
+                  {meeting.photoUrl ? (
+                    <figure className="m-0 relative w-full overflow-hidden bg-[var(--surface)] aspect-[16/10]">
+                      <img
+                        src={meeting.photoUrl}
+                        alt={meeting.photoAlt}
+                        width={960}
+                        height={600}
+                        loading="lazy"
+                        className="absolute inset-0 w-full h-full object-cover"
+                        style={
+                          meeting.photoPosition
+                            ? { objectPosition: meeting.photoPosition }
+                            : undefined
+                        }
+                      />
+                    </figure>
+                  ) : (
+                    <div className="bg-[var(--surface)] border border-dashed border-[var(--ui-border)] aspect-[16/10] p-6 flex flex-col items-center justify-center text-center gap-3">
+                      <div className="w-11 h-11 rounded-full bg-[var(--paper)] border border-[var(--ui-border)] flex items-center justify-center text-[var(--accent-text)]">
+                        <FileText size={20} aria-hidden="true" />
+                      </div>
+                      <div>
+                        <p className="t-body font-semibold text-[var(--ink)]">
+                          Biên bản lưu trữ dạng văn bản PDF
+                        </p>
+                        <p className="t-small text-[var(--muted)] mt-1 max-w-[34ch]">
+                          Buổi họp lần này không đính kèm ảnh chụp minh chứng. Xem đầy đủ bảng phân công và đánh giá ở tệp PDF bên dưới.
+                        </p>
+                      </div>
+                    </div>
+                  )}
 
                   <div className="flex flex-wrap gap-2">
                     <a
@@ -292,14 +315,19 @@ export function ActivitiesPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {EVIDENCE_GALLERY.map((item) => (
             <figure key={item.src} className="m-0 bg-[var(--paper)] flex flex-col">
-              <div className="aspect-[16/10] w-full overflow-clip bg-[var(--surface)]">
+              <div className="relative aspect-[16/10] w-full overflow-hidden bg-[var(--surface)]">
                 <img
                   src={item.src}
                   alt={item.caption}
                   width={800}
                   height={500}
                   loading="lazy"
-                  className="w-full h-full object-cover drift-photo"
+                  className="absolute inset-0 w-full h-full object-cover drift-photo"
+                  style={
+                    item.photoPosition
+                      ? { objectPosition: item.photoPosition }
+                      : undefined
+                  }
                 />
               </div>
               <figcaption className="p-4 t-small text-[var(--ink)]">
