@@ -104,6 +104,10 @@ function resetSampleSubparts(mesh: THREE.Group) {
     liq.visible = true;
     liq.scale.set(1, 1, 1);
   }
+  const residue = mesh.getObjectByName('milk-tea-residue');
+  if (residue) {
+    residue.visible = false;
+  }
   const straw = mesh.getObjectByName('milk-tea-straw');
   if (straw) {
     straw.visible = true;
@@ -346,7 +350,6 @@ export function SmartBin3DStage({
     slots: SampleSlot[];
     activeFlight: FlightAnimation | null;
     activePreSort: PreSortAnimation | null;
-    flyingStraw: THREE.Group;
     liquidStreamGroup: THREE.Group;
     foodDumpParticles: THREE.Group;
     draggingId: string | null;
@@ -567,26 +570,9 @@ export function SmartBin3DStage({
 
     const scanWorldFocus = binRig.scanFocusPoint.clone().add(new THREE.Vector3(0, 0, BIN_Z_OFFSET));
     const worldLiquidGrate = binRig.liquidGrateTarget.clone().add(new THREE.Vector3(0, 0.02, BIN_Z_OFFSET + 0.02));
-    const worldStrawChute = binRig.strawChuteTarget.clone().add(new THREE.Vector3(0, 0, BIN_Z_OFFSET));
     const worldOrganicHover = binRig.binDropTargets.organic.clone().add(new THREE.Vector3(0, 0.5, BIN_Z_OFFSET + 0.02));
 
     // Reusable 3D effect proxies for pre-sort animations (cleanly disposed on unmount)
-    const flyingStraw = new THREE.Group();
-    flyingStraw.visible = false;
-    const fStrawShaft = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.0048, 0.0048, 0.19, 12),
-      new THREE.MeshStandardMaterial({ color: '#0f766e', roughness: 0.36 })
-    );
-    fStrawShaft.position.y = -0.028;
-    flyingStraw.add(fStrawShaft);
-    const fStrawBand = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.0051, 0.0051, 0.018, 12),
-      new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.45 })
-    );
-    fStrawBand.position.y = 0.042;
-    flyingStraw.add(fStrawBand);
-    scene.add(flyingStraw);
-
     const liquidStreamGroup = new THREE.Group();
     liquidStreamGroup.visible = false;
     const teaStreamMat = new THREE.MeshStandardMaterial({
@@ -642,7 +628,6 @@ export function SmartBin3DStage({
       slots,
       activeFlight: null,
       activePreSort: null,
-      flyingStraw,
       liquidStreamGroup,
       foodDumpParticles,
       draggingId: null,
@@ -792,7 +777,6 @@ export function SmartBin3DStage({
         }
         if (sceneRefs.current.activePreSort?.sampleId === slot.sample.id) {
           sceneRefs.current.activePreSort = null;
-          sceneRefs.current.flyingStraw.visible = false;
           sceneRefs.current.liquidStreamGroup.visible = false;
           sceneRefs.current.foodDumpParticles.visible = false;
           resetSampleSubparts(slot.mesh);
@@ -999,7 +983,9 @@ export function SmartBin3DStage({
             binId === 'organic';
           const shouldOpen =
             !cur.isScanning &&
-            (cur.activeCategory === binId || cur.manualOpenLid === binId || isPreSortOrganicOpen);
+            (cur.activeCategory === binId ||
+              cur.manualOpenLid === binId ||
+              isPreSortOrganicOpen);
           targetLidAngle = shouldOpen ? LID_OPEN_ANGLE : 0;
         }
 
@@ -1212,7 +1198,6 @@ export function SmartBin3DStage({
         const abortedSlot = ctx.slots.find((s) => s.sample.id === ctx.activePreSort?.sampleId);
         if (abortedSlot) resetSampleSubparts(abortedSlot.mesh);
         ctx.activePreSort = null;
-        ctx.flyingStraw.visible = false;
         ctx.liquidStreamGroup.visible = false;
         ctx.foodDumpParticles.visible = false;
       }
@@ -1262,8 +1247,11 @@ export function SmartBin3DStage({
           const p = pre.progress;
 
           if (pre.kind === 'drain-liquid') {
+            // Finalized 2-step flow: Cup flies to left "ĐỔ NƯỚC THỪA" grate, pours out liquid, reveals milk-tea residue streaks, then moves toward Residual bin with straw intact
             const hoverGratePos = worldLiquidGrate;
-            const readyPos = new THREE.Vector3(-0.46, 1.02, -0.22);
+            const cupLiquid = slot.mesh.getObjectByName('milk-tea-liquid');
+            const cupResidue = slot.mesh.getObjectByName('milk-tea-residue');
+            const readyForResidualPos = new THREE.Vector3(0.28, 1.06, -0.24);
 
             if (p < 0.24) {
               const t = 1 - Math.pow(1 - p / 0.24, 2);
@@ -1271,52 +1259,16 @@ export function SmartBin3DStage({
               slot.mesh.position.y += Math.sin((p / 0.24) * Math.PI) * 0.14;
               slot.mesh.rotation.set(0, 0, 0);
               slot.mesh.scale.setScalar(THREE.MathUtils.lerp(pre.startScale, 1.08, t));
-            } else if (p < 0.84) {
-              slot.mesh.position.copy(hoverGratePos);
-              slot.mesh.scale.setScalar(1.08);
-            } else {
-              const t = (p - 0.84) / 0.16;
-              slot.mesh.position.lerpVectors(hoverGratePos, readyPos, t);
-              slot.mesh.scale.setScalar(1.05);
-            }
-
-            // Straw detaches & drops cleanly into the circular chute (0.22 -> 0.56)
-            const cupStraw = slot.mesh.getObjectByName('milk-tea-straw');
-            if (p >= 0.22 && p < 0.56) {
-              if (cupStraw) cupStraw.visible = false;
-              ctx.flyingStraw.visible = true;
-              const ts = (p - 0.22) / 0.34;
-              const strawStart = new THREE.Vector3(hoverGratePos.x + 0.01, hoverGratePos.y + 0.14, hoverGratePos.z);
-              const strawApex = new THREE.Vector3(worldStrawChute.x, worldStrawChute.y + 0.26, (hoverGratePos.z + worldStrawChute.z) / 2);
-              const strawHoleTop = new THREE.Vector3(worldStrawChute.x, worldStrawChute.y + 0.08, worldStrawChute.z);
-              const strawHoleBot = new THREE.Vector3(worldStrawChute.x, worldStrawChute.y - 0.07, worldStrawChute.z);
-              if (ts < 0.38) {
-                const u = ts / 0.38;
-                ctx.flyingStraw.position.lerpVectors(strawStart, strawApex, u);
-                ctx.flyingStraw.rotation.set(0, 0, THREE.MathUtils.lerp(-0.14, 0, u));
-              } else if (ts < 0.72) {
-                const u = (ts - 0.38) / 0.34;
-                ctx.flyingStraw.position.lerpVectors(strawApex, strawHoleTop, u);
-                ctx.flyingStraw.rotation.set(0, 0, 0);
-              } else {
-                const u = (ts - 0.72) / 0.28;
-                ctx.flyingStraw.position.lerpVectors(strawHoleTop, strawHoleBot, u);
-                ctx.flyingStraw.visible = u < 0.9;
-              }
-            } else if (p >= 0.56) {
-              if (cupStraw) cupStraw.visible = false;
-              ctx.flyingStraw.visible = false;
-            }
-
-            // Cup tilts and pours caramel milk tea onto the stainless grate (0.48 -> 0.84)
-            const cupLiquid = slot.mesh.getObjectByName('milk-tea-liquid');
-            if (p >= 0.48 && p < 0.84) {
-              const tp = (p - 0.48) / 0.36;
+              ctx.liquidStreamGroup.visible = false;
+              if (cupResidue) cupResidue.visible = false;
+            } else if (p < 0.82) {
+              const tp = (p - 0.24) / 0.58;
               const tiltEnvelope = tp < 0.18 ? tp / 0.18 : tp > 0.84 ? (1 - tp) / 0.16 : 1;
+              slot.mesh.position.set(hoverGratePos.x, hoverGratePos.y + 0.015, hoverGratePos.z);
               slot.mesh.rotation.set(0, 0, tiltEnvelope * 1.92);
-              slot.mesh.position.y = hoverGratePos.y + 0.015;
+              slot.mesh.scale.setScalar(1.08);
 
-              const draining = tp > 0.12 && tp < 0.9;
+              const draining = tp > 0.12 && tp < 0.88;
               ctx.liquidStreamGroup.visible = draining;
               ctx.liquidStreamGroup.position.set(
                 hoverGratePos.x - 0.045,
@@ -1330,14 +1282,22 @@ export function SmartBin3DStage({
               });
 
               if (cupLiquid) {
-                const remaining = Math.max(0.02, 1 - tp * 1.06);
+                const remaining = Math.max(0.02, 1 - tp * 1.08);
                 cupLiquid.scale.set(1, remaining, 1);
                 cupLiquid.visible = remaining > 0.05;
               }
+              if (cupResidue) {
+                cupResidue.visible = tp > 0.52;
+              }
             } else {
+              const tr = (p - 0.82) / 0.18;
+              slot.mesh.position.lerpVectors(hoverGratePos, readyForResidualPos, tr);
+              slot.mesh.position.y += Math.sin(tr * Math.PI) * 0.12;
               slot.mesh.rotation.set(0, 0, 0);
+              slot.mesh.scale.setScalar(1.06);
               ctx.liquidStreamGroup.visible = false;
-              if (p >= 0.84 && cupLiquid) cupLiquid.visible = false;
+              if (cupLiquid) cupLiquid.visible = false;
+              if (cupResidue) cupResidue.visible = true;
             }
           } else {
             // 'dump-food': hop-com-thua flies over HỮU CƠ, opens clam-shell lid, dumps leftover rice/meat, closes greasy empty box
@@ -1605,7 +1565,7 @@ export function SmartBin3DStage({
     rebuildKey,
   ]);
 
-  // Start two-step pre-sort 3D animation (liquid drain + straw removal, or food dump into Organic)
+  // Start pre-sort 3D animation (liquid drain at left grate or food dump into Organic)
   useEffect(() => {
     const ctx = sceneRefs.current;
     if (!ctx || !preSortEvent) return;
@@ -1613,9 +1573,9 @@ export function SmartBin3DStage({
     if (!slot) return;
 
     const itemCfg = WASTE_SAMPLES.find((w) => w.id === preSortEvent.sampleId);
-    const durationSec = Math.max(1.5, ((itemCfg?.preSort?.step1DurationMs ?? 2300) - 120) / 1000);
+    const rawMs = itemCfg?.preSort?.step1DurationMs ?? 1850;
+    const durationSec = Math.max(1.1, (rawMs - 100) / 1000);
     resetSampleSubparts(slot.mesh);
-    ctx.flyingStraw.visible = false;
     ctx.liquidStreamGroup.visible = false;
     ctx.foodDumpParticles.visible = false;
     ctx.activePreSort = {
@@ -1637,7 +1597,6 @@ export function SmartBin3DStage({
     if (!slot) return;
 
     ctx.activePreSort = null;
-    ctx.flyingStraw.visible = false;
     ctx.liquidStreamGroup.visible = false;
     ctx.foodDumpParticles.visible = false;
 

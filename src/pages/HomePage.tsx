@@ -20,7 +20,7 @@ const HARDWARE_MODULES = [
   {
     name: 'Màn hình OLED & Mã QR',
     detail:
-      'Hiển thị tên vật liệu nhận diện, lời nhắc tách chất lỏng và mã QR đếm ngược 10 giây tích điểm thưởng.',
+      'Hiển thị tên vật liệu nhận diện, lời nhắc tách chất lỏng và mã QR dùng một lần đếm ngược 30 giây (tự hủy ngay sau khi quét).',
   },
   {
     name: 'Loa phát thanh hướng dẫn',
@@ -160,14 +160,14 @@ export function HomePage() {
 
           <div className="lg:col-span-6 flex flex-col gap-2">
             <figure className="shutter m-0 flex-1 bg-[var(--panel-dark)] flex flex-col">
-              <div className="relative overflow-clip flex-1 min-h-[260px] sm:min-h-[340px]">
+              <div className="relative overflow-clip flex-1 min-h-[260px] sm:min-h-[340px] bg-[#e5e7e9] flex items-center justify-center">
                 <img
                   src={SITE_CONFIG.productPhotoUrl}
                   alt={SITE_CONFIG.productPhotoCaption}
-                  width={1200}
-                  height={900}
+                  width={1408}
+                  height={1056}
                   fetchPriority="high"
-                  className="w-full h-full object-cover object-center ambient-drift"
+                  className="w-full h-full object-contain object-center"
                 />
                 <ConceptRenderBadge visible={SITE_CONFIG.isConceptProductPhoto} />
               </div>
@@ -217,18 +217,18 @@ export function HomePage() {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-2">
           <figure className="m-0 lg:col-span-6 overflow-clip bg-[var(--surface)] min-h-[300px] lg:min-h-[460px] flex flex-col">
-            <div className="relative flex-1 overflow-clip">
+            <div className="relative flex-1 overflow-clip bg-[#e5e7e9] flex items-center justify-center">
               <img
                 src={SITE_CONFIG.usagePhotoUrl}
                 alt={SITE_CONFIG.usagePhotoCaption}
-                width={1200}
-                height={900}
+                width={1408}
+                height={1056}
                 loading="lazy"
-                className="w-full h-full object-cover object-center drift-photo"
+                className="w-full h-full object-contain object-center"
               />
               <ConceptRenderBadge
                 visible={SITE_CONFIG.isConceptUsagePhoto}
-                label="Concept Render · Minh họa AI"
+                label="Concept Render · Mô hình cải tiến"
               />
             </div>
             <figcaption className="bg-[var(--panel-dark)] text-[var(--panel-dark-ink)] px-6 py-3.5 t-small">

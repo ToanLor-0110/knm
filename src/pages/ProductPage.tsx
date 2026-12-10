@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ExternalLink, PlaySquare } from 'lucide-react';
 import {
   BIN_COMPARTMENTS,
+  MODEL_GALLERY,
   REFERENCE_SOURCES,
   SITE_CONFIG,
   toYouTubeEmbedUrl,
@@ -28,13 +30,15 @@ const TECH_STACK = [
   },
   {
     layer: 'Khuyến khích hành vi',
-    tech: 'Màn hình OLED QR 10s + IoT',
+    tech: 'Màn hình OLED QR 30s + NFC/IoT',
     role: 'Hiển thị mã QR thưởng ngay sau khi phân loại đúng và đồng bộ thống kê mức đầy từng ngăn lên hệ thống.',
   },
 ];
 
 export function ProductPage() {
   useReveal('product');
+  const [activeAngleIdx, setActiveAngleIdx] = useState(0);
+  const activeAngle = MODEL_GALLERY[activeAngleIdx];
 
   return (
     <main>
@@ -82,14 +86,14 @@ export function ProductPage() {
           </div>
 
           <figure className="shutter m-0 lg:col-span-5 bg-[var(--panel-dark)] flex flex-col">
-            <div className="relative flex-1 overflow-clip min-h-[280px]">
+            <div className="relative flex-1 overflow-clip min-h-[280px] bg-[#e5e7e9] flex items-center justify-center">
               <img
                 src={SITE_CONFIG.productPhotoUrl}
                 alt={SITE_CONFIG.productPhotoCaption}
-                width={1200}
-                height={900}
+                width={1408}
+                height={1056}
                 fetchPriority="high"
-                className="w-full h-full object-cover"
+                className="w-full h-full object-contain object-center"
               />
               <ConceptRenderBadge visible={SITE_CONFIG.isConceptProductPhoto} />
             </div>
@@ -175,22 +179,42 @@ export function ProductPage() {
           </div>
 
           <figure className="m-0 lg:col-span-5 overflow-clip bg-[var(--surface)] flex flex-col">
-            <div className="relative flex-1 overflow-clip min-h-[260px]">
+            <div className="relative flex-1 overflow-clip min-h-[280px] bg-[#e5e7e9] flex items-center justify-center">
               <img
-                src={SITE_CONFIG.usagePhotoUrl}
-                alt={SITE_CONFIG.usagePhotoCaption}
-                width={1000}
-                height={800}
+                src={activeAngle.src}
+                alt={activeAngle.caption}
+                width={1408}
+                height={1056}
                 loading="lazy"
-                className="w-full h-full object-cover"
+                className="w-full h-full object-contain object-center"
               />
               <ConceptRenderBadge
                 visible={SITE_CONFIG.isConceptUsagePhoto}
-                label="Concept Render · Minh họa AI"
+                label="Concept Render · 4 góc cải tiến"
               />
             </div>
+            <div className="bg-[var(--paper)] border-t border-[var(--ui-border)] px-4 py-2.5 flex flex-wrap gap-1.5">
+              {MODEL_GALLERY.map((angle, idx) => {
+                const isSelected = idx === activeAngleIdx;
+                return (
+                  <button
+                    key={angle.id}
+                    type="button"
+                    onClick={() => setActiveAngleIdx(idx)}
+                    aria-pressed={isSelected}
+                    className={`px-2.5 py-1 text-[0.75rem] font-semibold rounded-[4px] border transition-colors cursor-pointer ${
+                      isSelected
+                        ? 'bg-[var(--accent)] text-[var(--accent-ink)] border-[var(--accent)]'
+                        : 'bg-[var(--surface)] text-[var(--body)] border-[var(--ui-border)] hover:border-[var(--accent)] hover:text-[var(--ink)]'
+                    }`}
+                  >
+                    {angle.label}
+                  </button>
+                );
+              })}
+            </div>
             <figcaption className="bg-[var(--panel-dark)] text-[var(--panel-dark-ink)] px-5 py-3.5 t-small">
-              {SITE_CONFIG.usagePhotoCaption}
+              {activeAngle.caption}
             </figcaption>
           </figure>
         </div>

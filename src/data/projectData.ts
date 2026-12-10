@@ -76,7 +76,11 @@ export interface WasteSampleItem {
     step1Title: string;
     step1Detail: string;
     step1DurationMs: number;
+    step2Title?: string;
+    step2Detail?: string;
+    step2DurationMs?: number;
     organicFillIncrement?: number;
+    residualFillIncrement?: number;
   };
 }
 
@@ -105,17 +109,48 @@ export const SITE_CONFIG = {
   signedContractDriveUrl: '',
   signedContractImageUrl: '',
   logoUrl: './assets/logo.png',
-  productPhotoUrl: './assets/product.jpg',
+  productPhotoUrl: './images/model-01-front.jpg',
   isConceptProductPhoto: true,
   productPhotoCaption:
-    'Mô hình minh họa thiết kế 3 ngăn AI (Concept Render) · Camera AI · Màn hình QR 10s',
-  usagePhotoUrl: './assets/usage.png',
+    'Mô hình cải tiến 3 cụm tách biệt (Concept Render) · Khay đổ nước thừa · Bảng Lưu ý · Trụ QR 30s / NFC',
+  usagePhotoUrl: './images/model-04-top-45.jpg',
   isConceptUsagePhoto: true,
   usagePhotoCaption:
-    'Phối cảnh minh họa quy trình phân loại 3 ngăn kết hợp quét mã QR nhận thưởng (Concept Render)',
+    'Góc nhìn 45° mô hình cải tiến: nắp Tái chế mở rộng an toàn dưới cụm Camera AI, tách biệt khay nước thừa và trụ QR/NFC (Concept Render)',
   posterUrl: './assets/poster.png',
   reportPdfUrl: './docs/cuon-bao-cao-y-tuong.pdf',
 };
+
+export const MODEL_GALLERY = [
+  {
+    id: 'left-sensors',
+    label: 'Cảm biến & Khay nước',
+    src: './images/model-02-left-sensors.jpg',
+    caption:
+      'Góc hông trái mở tủ rút can nước thải rời và cửa kính quan sát cặp cảm biến hồng ngoại (IR) nằm ngang cùng cảm biến siêu âm.',
+  },
+  {
+    id: 'rear-collection',
+    label: 'Mặt sau 3 luồng',
+    src: './images/model-03-rear-collection.jpg',
+    caption:
+      'Mặt sau với 3 cửa thu gom độc lập trên ray trượt (túi xám – xanh dương – xanh lá) và hộp mạch điện tử tách ẩm đặt trên cao.',
+  },
+  {
+    id: 'top-45',
+    label: 'Góc trên 45°',
+    src: './images/model-04-top-45.jpg',
+    caption:
+      'Góc trên 45° xác nhận hành trình mở nắp Tái chế có khoảng hở an toàn, không chạm hay che tầm nhìn Camera AI.',
+  },
+  {
+    id: 'front',
+    label: 'Chính diện',
+    src: './images/model-01-front.jpg',
+    caption:
+      'Mặt trước tổng thể mô hình cải tiến: 3 ngăn phân loại, bảng Lưu ý, khay Đổ nước thừa bên trái và trụ QR 30s / NFC bên phải.',
+  },
+] as const;
 
 export function toYouTubeEmbedUrl(rawUrl: string): string {
   const trimmed = rawUrl.trim();
@@ -203,7 +238,7 @@ export const BIN_COMPARTMENTS = [
     softVar: 'var(--bin-residual-soft)',
     deepVar: 'var(--bin-residual-deep)',
     inkVar: 'var(--bin-residual-ink)',
-    examples: 'Hộp xốp dính dầu mỡ, vỏ bánh ghép màng nhôm, túi nilon bẩn, khăn giấy đã sử dụng.',
+    examples: 'Ly trà sữa dính đường sữa, hộp xốp dính dầu mỡ, vỏ bánh ghép màng nhôm, khăn giấy đã dùng.',
     aiRule: 'Chỉ tiếp nhận từng món rác nhỏ; không nhận túi rác đen buộc kín hoặc rác nguy hại sắc nhọn.',
   },
 ];
@@ -404,7 +439,7 @@ export const TEAM_MEMBERS: TeamMember[] = [
     badgeInk: 'var(--bin-residual-deep)',
     bio: 'Nghiên cứu hệ thống tuyên dương và tích điểm thưởng bằng mã QR nhằm thúc đẩy thói quen bỏ rác tự nguyện, tham gia chế tạo mô hình và phụ trách phần tóm tắt nội dung đề tài.',
     strengths: [
-      'Thiết kế cơ chế tích điểm & quét mã QR 10 giây',
+      'Thiết kế cơ chế tích điểm & quét mã QR 30 giây tự hủy',
       'Phân tích logic đám mây IoT & đồng bộ dữ liệu',
       'Biên soạn kịch bản chi tiết & tóm tắt đề tài',
     ],
@@ -712,22 +747,22 @@ export const WASTE_SAMPLES: WasteSampleItem[] = [
   {
     id: 'ly-tra-sua',
     name: 'Ly trà sữa còn nước & ống hút',
-    materialNote: 'Ly nhựa PP còn nước đá · Kèm ống hút',
-    category: 'recycle',
-    binLabel: 'Tiền xử lý nước → Ngăn Tái chế (Xanh dương)',
+    materialNote: 'Ly nhựa còn nước đá · Thành ly dính sữa/đường & ống hút',
+    category: 'residual',
+    binLabel: 'Đổ nước (Khay trái) → Ly bẩn & ống hút (Rác còn lại)',
     confidence: 93.6,
     points: 10,
     voiceGuidance:
-      'Đã đổ sạch nước thừa và tách ống hút. Đang mở nắp ngăn xanh dương cho vỏ ly nhựa tái chế.',
+      'Đã đổ sạch nước thừa tại khay bên trái. Vì thành ly vẫn dính đường sữa bẩn, AI mở nắp ngăn xám Rác còn lại cho vỏ ly và ống hút để bảo vệ mẻ nhựa tái chế sạch.',
     reminder:
-      'Đổ sạch nước đá và tách ống hút tại khay bên trái giúp ngăn tái chế khô ráo, không bị mốc hay ướt giấy.',
-    fillIncrement: 7,
+      'Theo nguyên tắc bảo vệ 2 luồng sạch: đổ hết chất lỏng dư tại khay bên trái, sau đó vỏ ly trà sữa còn dính đường sữa cùng ống hút mặc định vào Ngăn Rác còn lại (Xám).',
+    fillIncrement: 8,
     preSort: {
       kind: 'drain-liquid',
-      step1Title: 'Bước 1/2 · Đổ nước thừa & bỏ ống hút',
+      step1Title: 'Bước 1/2 · Đổ sạch nước thừa tại khay trái',
       step1Detail:
-        'Phát hiện ly còn nước thừa & ống hút. Đang hướng dẫn đổ nước tại khay ĐỔ NƯỚC THỪA và bỏ ống hút vào khe tròn trước khi mở ngăn Tái chế.',
-      step1DurationMs: 2400,
+        'Phát hiện ly trà sữa còn nước thừa. Vui lòng đổ hết chất lỏng tại khay ĐỔ NƯỚC THỪA bên trái; sau đó AI tự động mở Ngăn Rác còn lại cho vỏ ly dính sữa và ống hút.',
+      step1DurationMs: 1850,
     },
   },
   {

@@ -45,7 +45,6 @@ export interface SmartBinRig {
   redrawLabels: () => void;
   binDropTargets: Record<BinId, THREE.Vector3>;
   liquidGrateTarget: THREE.Vector3;
-  strawChuteTarget: THREE.Vector3;
   scanFocusPoint: THREE.Vector3;
 }
 
@@ -92,7 +91,7 @@ export const CAB = {
   headerWidth: 1.22,
 };
 
-// Left liquid & straw drain module ("ĐỔ NƯỚC THỪA") specs (Images 1, 2, 3, 4)
+// Left liquid drain module ("ĐỔ NƯỚC THỪA") specs (Images 1, 2, 3, 4)
 const LIQ = {
   width: 0.35,
   depth: 0.48,
@@ -362,6 +361,58 @@ function createBinFrontTexture(
       ctx.quadraticCurveTo(256, 542, 306, 534);
       ctx.stroke();
     }
+
+    texture.needsUpdate = true;
+  };
+
+  redraw();
+  return { texture, redraw };
+}
+
+/** High-contrast emerald-green & deep slate-navy Vietnamese notice plaque mounted on the front header. */
+function createNoticePlaqueTexture(): { texture: THREE.CanvasTexture; redraw: () => void } {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 304;
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
+
+  const redraw = () => {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const W = canvas.width;
+    const H = canvas.height;
+    const headerH = 74;
+
+    ctx.clearRect(0, 0, W, H);
+
+    // Emerald-green top header bar
+    ctx.fillStyle = '#147b43';
+    ctx.fillRect(0, 0, W, headerH);
+
+    // Deep slate-navy body matching finalized 4-angle concept renders
+    ctx.fillStyle = '#152230';
+    ctx.fillRect(0, headerH, W, H - headerH);
+
+    // Subtle divider hairline between green header and navy body
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+    ctx.fillRect(0, headerH - 2, W, 2);
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    // Header title
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `800 40px ${LABEL_FONT}`;
+    ctx.fillText('LƯU Ý', W / 2, headerH / 2 + 2);
+
+    // 3 crisp lines of finalized Vietnamese guidance
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = `600 35px ${LABEL_FONT}`;
+    ctx.fillText('Để nhận được điểm tối đa', W / 2, headerH + 54);
+    ctx.fillText('vui lòng đổ chất lỏng dư tại khay bên trái,', W / 2, headerH + 114);
+    ctx.fillText('trút thức ăn (nếu có) vào ngăn Hữu cơ.', W / 2, headerH + 174);
 
     texture.needsUpdate = true;
   };
@@ -826,26 +877,19 @@ function createOledCanvasController(): OledDisplayController {
     }
 
     if (s.preSortPhase) {
-      const isLiquid = s.preSortPhase === 'drain-liquid';
+      if (s.preSortPhase === 'drain-liquid') {
+        status('TIỀN XỬ LÝ · BƯỚC 1/2', '#92400e');
+        text('Đổ sạch nước thừa', 256, 178, 34, '#78350f');
+        text(s.itemName, 256, 246, 24, OLED_INK, 700);
+        text('Đổ chất lỏng tại khay ĐỔ NƯỚC THỪA', 256, 336, 22, '#92400e', 700);
+        text('Bước 2: Ly bẩn + ống hút → Rác còn lại', 256, 384, 19, OLED_SUB, 600);
+        return finish();
+      }
       status('TIỀN XỬ LÝ · BƯỚC 1/2', '#92400e');
-      text(isLiquid ? 'Đổ nước & Bỏ ống hút' : 'Đổ thức ăn thừa', 256, 178, 34, '#78350f');
+      text('Đổ thức ăn thừa', 256, 178, 34, '#78350f');
       text(s.itemName, 256, 246, 24, OLED_INK, 700);
-      text(
-        isLiquid ? 'Xử lý tại khay ĐỔ NƯỚC THỪA' : 'Mở tạm Ngăn Hữu cơ (Xanh lá)',
-        256,
-        336,
-        22,
-        '#92400e',
-        700
-      );
-      text(
-        isLiquid ? 'Bước 2 sẽ mở Ngăn Tái chế cho ly rỗng' : 'Bước 2 mặc định vỏ hộp bẩn → Rác còn lại',
-        256,
-        384,
-        19,
-        OLED_SUB,
-        600
-      );
+      text('Mở tạm Ngăn Hữu cơ (Xanh lá)', 256, 336, 22, '#92400e', 700);
+      text('Bước 2 mặc định vỏ hộp bẩn → Rác còn lại', 256, 384, 19, OLED_SUB, 600);
       return finish();
     }
 
@@ -904,7 +948,7 @@ function createOledCanvasController(): OledDisplayController {
       // Standby screen matching Images 1 & 4 ("QUÉT QR · CHẠM NFC" centered cleanly below crisp large QR)
       drawDeterministicQr(ctx, '3667-STANDBY', 96, 48, 320);
       text('QUÉT QR · CHẠM NFC', 256, 406, 31, OLED_INK, 700, 'center');
-      text('NHẬN THƯỞNG - 10s', 256, 452, 24, '#0f766e', 700, 'center');
+      text('NHẬN THƯỞNG - 30s', 256, 452, 24, '#0f766e', 700, 'center');
       text('Đưa mẫu rác vào trước Camera AI', 256, 496, 19, OLED_SUB, 600, 'center');
       return finish();
     }
@@ -919,22 +963,43 @@ function createOledCanvasController(): OledDisplayController {
       return finish();
     }
 
-    // Accepted compartment -> Large QR centered above QUÉT QR · CHẠM NFC + live countdown
+    // Single-use QR token destroyed immediately upon scan claim or 30s expiration
+    if (s.qrClaimed) {
+      status('ĐÃ CỘNG ĐIỂM', '#047857');
+      ctx.fillStyle = '#dcfce7';
+      ctx.beginPath();
+      ctx.arc(256, 204, 62, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#147b43';
+      ctx.lineWidth = 12;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(226, 206);
+      ctx.lineTo(248, 228);
+      ctx.lineTo(288, 182);
+      ctx.stroke();
+      text(`+${s.points} ĐIỂM XANH!`, 256, 306, 36, '#047857', 700, 'center');
+      text('MÃ QR ĐÃ TỰ HỦY NGAY LẬP TỨC', 256, 356, 21, '#0f766e', 700, 'center');
+      text('Single-use Token · Chống quét lặp', 256, 392, 18, OLED_SUB, 600, 'center');
+      text(s.itemName, 256, 446, 20, OLED_INK, 700, 'center');
+      text(s.binLabel, 256, 480, 15, '#0f766e', 600, 'center');
+      return finish();
+    }
+
+    if (s.qrCountdown === 0) {
+      status('HẾT THỜI GIAN 30s', '#475569');
+      text('MÃ QR ĐÃ HẾT HẠN', 256, 208, 34, '#334155', 700, 'center');
+      text('Mã dùng một lần đã tự hủy', 256, 266, 24, OLED_SUB, 600, 'center');
+      text(`${s.itemName}`, 256, 356, 22, OLED_INK, 700, 'center');
+      text('Chọn mẫu rác mới để nhận mã QR tiếp theo', 256, 412, 19, OLED_SUB, 600, 'center');
+      return finish();
+    }
+
+    // Active 30s countdown -> Large QR centered above QUÉT QR · CHẠM NFC
     drawDeterministicQr(ctx, s.scanId, 114, 64, 284);
     text('QUÉT QR · CHẠM NFC', 256, 378, 28, OLED_INK, 700, 'center');
-    text(
-      s.qrClaimed
-        ? 'ĐÃ CỘNG ĐIỂM!'
-        : s.qrCountdown === 0
-          ? 'HẾT THỜI GIAN 10s'
-          : `NHẬN THƯỞNG - ${s.qrCountdown}s`,
-      256,
-      422,
-      27,
-      s.qrClaimed ? '#047857' : s.qrCountdown === 0 ? '#64748b' : '#147b43',
-      700,
-      'center'
-    );
+    text(`NHẬN THƯỞNG - ${s.qrCountdown}s`, 256, 422, 27, '#147b43', 700, 'center');
     text(`+${s.points} điểm · ${s.itemName}`, 256, 468, 21, OLED_SUB, 700, 'center');
     text(`${s.binLabel} (${s.confidence}%)`, 256, 504, 18, '#0f766e', 700, 'center');
 
@@ -1555,8 +1620,8 @@ export function buildSmartBinCabinet(): SmartBinRig {
   headerGroup.position.set(0, HB, -D / 2 + HD / 2);
   const faceZ = HD / 2;
 
-  // Concealed left-header maintenance bay (flush matte white when closed, keeps Image 1 ultra-clean!)
-  const bayX = -0.44;
+  // Concealed far-left header maintenance bay (positioned cleanly clear of the centered "LƯU Ý" notice plaque)
+  const bayX = -0.475;
   const bayY = 0.185;
   const bayW = 0.18;
   const bayH = 0.175;
@@ -1662,6 +1727,33 @@ export function buildSmartBinCabinet(): SmartBinRig {
     ledBar.position.set(spec.x, 0.028, faceZ + 0.008);
     headerGroup.add(ledBar);
   }
+
+  // Finalized Emerald-Green & Slate-Navy "LƯU Ý" Notice Plaque mounted flush on front header (Images 1 & 4)
+  const noticePlaque = createNoticePlaqueTexture();
+  redrawCallbacks.push(noticePlaque.redraw);
+  const plaqueW = 0.65;
+  const plaqueH = 0.192;
+  const plaqueX = -0.02;
+  const plaqueY = 0.186;
+  const plaqueFrame = new THREE.Mesh(
+    new RoundedBoxGeometry(plaqueW, plaqueH, 0.008, 2, 0.003),
+    frameMat
+  );
+  plaqueFrame.position.set(plaqueX, plaqueY, faceZ + 0.004);
+  plaqueFrame.castShadow = true;
+  plaqueFrame.receiveShadow = true;
+  headerGroup.add(plaqueFrame);
+
+  const plaqueFace = new THREE.Mesh(
+    new THREE.PlaneGeometry(plaqueW - 0.02, plaqueH - 0.018),
+    new THREE.MeshStandardMaterial({
+      map: noticePlaque.texture,
+      roughness: 0.42,
+      metalness: 0.04,
+    })
+  );
+  plaqueFace.position.set(plaqueX, plaqueY, faceZ + 0.0092);
+  headerGroup.add(plaqueFace);
 
   // Right-side concentric perforated speaker grille (transparent alpha cleanly over matte-white panel)
   const speakerMesh = new THREE.Mesh(
@@ -1869,7 +1961,7 @@ export function buildSmartBinCabinet(): SmartBinRig {
   root.add(rearBay.group);
 
   // =========================================================================================
-  // 7. LEFT LIQUID & STRAW PRE-SORT MODULE ("ĐỔ NƯỚC THỪA" - Images 1 & 2)
+  // 7. LEFT LIQUID DRAIN MODULE ("ĐỔ NƯỚC THỪA" - Option B: liquid drain only, no round chute)
   // =========================================================================================
   const liqGroup = new THREE.Group();
   liqGroup.position.set(LIQ.centerX, 0, LIQ.centerZ);
@@ -1950,15 +2042,17 @@ export function buildSmartBinCabinet(): SmartBinRig {
     true
   );
 
-  // Top Brushed Stainless Deck: Dark sump recess + Front perforated drain grate + Rear-left circular cup chute!
+  // Top Brushed Stainless Deck: Dark sump recess + Front perforated drain grate + Solid rear stainless plate (no circular chute)
   const deckY = lH - 0.026;
   addBox(liqGroup, [lW - 0.024, 0.008, lD - 0.024], [0, deckY - 0.024, 0], rubberMat, false);
-  // Surrounding stainless surround deck
-  addBox(liqGroup, [lW - 0.024, 0.01, 0.04], [0, deckY, lD / 2 - 0.032], stainlessMat, true);
-  addBox(liqGroup, [lW - 0.024, 0.01, 0.04], [0, deckY, -lD / 2 + 0.032], stainlessMat, true);
-  addBox(liqGroup, [lW - 0.024, 0.01, 0.165], [0, deckY, -lD / 2 + 0.125], stainlessMat, true);
+  // Surrounding stainless surround deck (continuous flat brushed stainless rear deck, front trim & side ledges)
+  addBox(liqGroup, [lW - 0.024, 0.01, 0.036], [0, deckY, lD / 2 - 0.03], stainlessMat, true);
+  addBox(liqGroup, [lW - 0.024, 0.01, 0.218], [0, deckY, -lD / 2 + 0.121], stainlessMat, true);
+  for (const sx of [-(lW / 2 - 0.0185), lW / 2 - 0.0185]) {
+    addBox(liqGroup, [0.014, 0.01, 0.215], [sx, deckY, 0.095], stainlessMat, true);
+  }
 
-  // Perforated square drip grate (Front-center matching Images 1, 2, 4)
+  // Perforated square drip grate (Front-center matching updated 4-angle renders)
   const grateMesh = new THREE.Mesh(
     new THREE.BoxGeometry(lW - 0.05, 0.008, 0.215),
     [
@@ -1974,21 +2068,6 @@ export function buildSmartBinCabinet(): SmartBinRig {
   grateMesh.castShadow = true;
   grateMesh.receiveShadow = true;
   liqGroup.add(grateMesh);
-
-  // Recessed circular stainless straw/lid disposal chute (Rear center-right matching Images 1 & 2)
-  const cupOuter = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.068, 0.068, 0.014, 28, 1, true),
-    stainlessMat
-  );
-  cupOuter.position.set(0, deckY + 0.004, -0.115);
-  liqGroup.add(cupOuter);
-  const cupRim = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.006, 10, 28), stainlessMat);
-  cupRim.rotation.x = Math.PI / 2;
-  cupRim.position.set(0, deckY + 0.009, -0.115);
-  liqGroup.add(cupRim);
-  const cupWell = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.056, 0.08, 24), bezelMat);
-  cupWell.position.set(0, deckY - 0.032, -0.115);
-  liqGroup.add(cupWell);
 
   // Internal Funnel + White Corrugated Pipe + Translucent HDPE Wastewater Jerrycan (revealed when left door opens - Image 2!)
   const funnelCone = new THREE.Mesh(
@@ -2276,7 +2355,6 @@ export function buildSmartBinCabinet(): SmartBinRig {
   };
 
   const liquidGrateTarget = new THREE.Vector3(LIQ.centerX, LIQ.height + 0.14, LIQ.centerZ + 0.095);
-  const strawChuteTarget = new THREE.Vector3(LIQ.centerX, LIQ.height + 0.01, LIQ.centerZ - 0.115);
 
   return {
     root,
@@ -2307,7 +2385,6 @@ export function buildSmartBinCabinet(): SmartBinRig {
     redrawLabels,
     binDropTargets,
     liquidGrateTarget,
-    strawChuteTarget,
     scanFocusPoint,
   };
 }
@@ -2588,7 +2665,31 @@ export function buildTrashSampleMesh(sample: WasteSampleItem): THREE.Group {
       }
       group.add(liquidGroup);
 
-      // Removable thick boba straw piercing through the dome lid
+      // Inner sticky milk-tea residue streaks (revealed after draining to show why cup goes to Residual)
+      const residueGroup = new THREE.Group();
+      residueGroup.name = 'milk-tea-residue';
+      residueGroup.visible = false;
+      const residueMat = new THREE.MeshStandardMaterial({
+        color: '#a8713f',
+        transparent: true,
+        opacity: 0.52,
+        roughness: 0.35,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      const residueBase = new THREE.Mesh(new THREE.CircleGeometry(0.0295, 18), residueMat);
+      residueBase.rotation.x = -Math.PI / 2;
+      residueBase.position.y = 0.0045;
+      residueGroup.add(residueBase);
+      const residueRing = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.0365, 0.0305, 0.042, 20, 1, true),
+        residueMat
+      );
+      residueRing.position.y = 0.026;
+      residueGroup.add(residueRing);
+      group.add(residueGroup);
+
+      // Thick boba straw piercing through the dome lid (stays with dirty cup into Residual bin)
       const strawGroup = new THREE.Group();
       strawGroup.name = 'milk-tea-straw';
       strawGroup.position.set(0.01, 0.138, 0);

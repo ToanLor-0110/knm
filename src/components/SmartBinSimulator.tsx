@@ -41,6 +41,7 @@ interface ScanEvent {
 
 const AI_SCAN_MS = 450;
 const AI_FAULT_TIMEOUT_MS = 900;
+const QR_WINDOW_SEC = 30;
 
 const FAULT_OPTIONS: Array<{
   type: AiFaultType;
@@ -519,7 +520,7 @@ export function SmartBinSimulator() {
           preSortSeqRef.current += 1;
           setPreSortEvent({ seq: preSortSeqRef.current, sampleId: item.id, kind: pre.kind });
 
-          preSortTimeoutRef.current = window.setTimeout(() => {
+          const finalizePreSort = () => {
             if (runIdRef.current !== currentRunId) return;
             preSortTimeoutRef.current = null;
 
@@ -533,7 +534,7 @@ export function SmartBinSimulator() {
 
             setPreSortPhase(null);
             setActiveCategory(item.category);
-            setQrCountdown(10);
+            setQrCountdown(QR_WINDOW_SEC);
             emitDrop(item.id, item.category);
 
             const targetBin = item.category as BinId;
@@ -565,14 +566,16 @@ export function SmartBinSimulator() {
               totalAttempts: prev.totalAttempts + 1,
               validAcceptedCount: prev.validAcceptedCount + 1,
             }));
-          }, pre.step1DurationMs);
+          };
+
+          preSortTimeoutRef.current = window.setTimeout(finalizePreSort, pre.step1DurationMs);
           return;
         }
 
         const isAccepted = item.category !== 'reject';
         setIsScanning(false);
         setActiveCategory(item.category);
-        setQrCountdown(isAccepted ? 10 : 0);
+        setQrCountdown(isAccepted ? QR_WINDOW_SEC : 0);
         emitDrop(item.id, item.category);
 
         if (isAccepted) {
@@ -998,18 +1001,21 @@ export function SmartBinSimulator() {
           }
         : preSortPhase !== null && selectedItem.preSort
           ? {
-              pill: preSortPhase === 'drain-liquid' ? 'Tiền xử lý · Bước 1/2' : 'Tách thức ăn · Bước 1/2',
+              pill:
+                preSortPhase === 'drain-liquid'
+                  ? 'Đổ nước · Bước 1/2'
+                  : 'Tách thức ăn · Bước 1/2',
               pillStyle: { backgroundColor: 'var(--ui-pill-warn-bg)', color: 'var(--ui-pill-warn-ink)' },
               title: selectedItem.preSort.step1Title,
               detail: selectedItem.preSort.step1Detail,
               confidenceLabel: `${selectedItem.confidence}%`,
-              barWidth: '55%',
+              barWidth: '50%',
               barColor: 'var(--warning)',
               speaker: `Loa thông báo: “${selectedItem.preSort.step1Detail}”`,
               spokenText: selectedItem.preSort.step1Detail,
               note:
                 preSortPhase === 'drain-liquid'
-                  ? 'Bước 2 sẽ tự động mở Ngăn Tái chế cho vỏ ly nhựa rỗng và cấp mã QR.'
+                  ? 'Bước 2 sẽ tự động mở Ngăn Rác còn lại (Xám) cho vỏ ly dính đường sữa & ống hút để bảo vệ mẻ nhựa sạch.'
                   : 'Bước 2 sẽ tự động đóng Ngăn Hữu cơ và chuyển vỏ hộp dính dầu mỡ sang Ngăn Rác còn lại.',
             }
           : awaitingManual
@@ -1405,12 +1411,12 @@ export function SmartBinSimulator() {
                     <AlertTriangle size={34} className="text-[#fbbf24]" />
                     <p className="text-[1rem] font-bold">
                       {preSortPhase === 'drain-liquid'
-                        ? 'Bước 1/2: Đổ nước thừa & bỏ ống hút'
+                        ? 'Bước 1/2: Đổ sạch nước thừa'
                         : 'Bước 1/2: Đổ thức ăn thừa (Hữu cơ)'}
                     </p>
                     <p className="text-[0.8125rem] text-[#cbd6df]">
                       {preSortPhase === 'drain-liquid'
-                        ? 'Chờ hoàn tất đổ nước ở khay trái để mở Ngăn Tái chế và cấp QR.'
+                        ? 'Đang đổ nước tại khay trái trước khi mở Ngăn Rác còn lại cho ly dính sữa & ống hút.'
                         : 'Đang mở tạm Ngăn Hữu cơ trước khi chuyển vỏ hộp bẩn sang Rác còn lại.'}
                     </p>
                   </div>
@@ -1478,6 +1484,24 @@ export function SmartBinSimulator() {
                       </p>
                     </div>
                   )
+                ) : qrClaimed ? (
+                  <div className="flex flex-col items-center justify-center text-center py-4 gap-2">
+                    <CheckCircle2 size={36} className="text-[#4ade80]" />
+                    <p className="text-[1rem] font-bold text-[#86efac]">
+                      Đã cộng +{selectedItem.points} điểm · Mã QR đã tự hủy
+                    </p>
+                    <p className="text-[0.8125rem] text-[#cbd6df]">
+                      Single-use Token (lượt {scanId}) đã vô hiệu hóa ngay lập tức sau khi quét để chống gian lận.
+                    </p>
+                  </div>
+                ) : qrCountdown === 0 ? (
+                  <div className="flex flex-col items-center justify-center text-center py-4 gap-2">
+                    <QrCode size={34} className="text-[#94a3b8]" />
+                    <p className="text-[1rem] font-bold text-[#e2e8f0]">Hết thời gian 30s · Mã QR đã hủy</p>
+                    <p className="text-[0.8125rem] text-[#cbd6df]">
+                      Mã thưởng dùng một lần đã hết hiệu lực. Chọn mẫu rác khác để tiếp tục mô phỏng.
+                    </p>
+                  </div>
                 ) : (
                   <div className="flex items-center gap-3.5">
                     <div className="shrink-0">
@@ -1485,28 +1509,17 @@ export function SmartBinSimulator() {
                     </div>
                     <div className="flex flex-col gap-1.5 min-w-0">
                       <p className="text-[0.9375rem] font-bold leading-tight">
-                        QUÉT MÃ NHẬN THƯỞNG
+                        QUÉT MÃ NHẬN THƯỞNG ({QR_WINDOW_SEC}s)
                       </p>
                       <p className="text-[0.8125rem] text-[#cbd6df] tabular">
                         Thưởng +{selectedItem.points} điểm · Lượt {scanId}
                       </p>
                       <button
                         type="button"
-                        disabled={qrClaimed || qrCountdown === 0}
                         onClick={handleClaimQr}
-                        className={`mt-1 px-3 py-2 text-[0.8125rem] font-semibold rounded-[4px] border transition-colors ${
-                          qrClaimed
-                            ? 'bg-[#147b43] border-[#22a05b]/60 text-white cursor-default'
-                            : qrCountdown === 0
-                              ? 'bg-slate-700/80 border-slate-500/70 text-slate-200 cursor-not-allowed'
-                              : 'bg-[#1c65ad] hover:bg-[#175592] border-[#60a5fa]/40 text-white cursor-pointer'
-                        }`}
+                        className="mt-1 px-3 py-2 text-[0.8125rem] font-semibold rounded-[4px] border transition-colors bg-[#1c65ad] hover:bg-[#175592] border-[#60a5fa]/40 text-white cursor-pointer"
                       >
-                        {qrClaimed
-                          ? 'Đã cộng điểm'
-                          : qrCountdown === 0
-                            ? 'Hết thời gian 10s'
-                            : 'Quét nhận điểm'}
+                        Quét nhận điểm (tự hủy QR)
                       </button>
                     </div>
                   </div>
@@ -1519,7 +1532,7 @@ export function SmartBinSimulator() {
                       ? `Đang phân tích: ${selectedItem.name}`
                       : preSortPhase !== null
                         ? preSortPhase === 'drain-liquid'
-                          ? 'Tiền xử lý: Đổ nước thừa & bỏ ống hút'
+                          ? 'Tiền xử lý: Đổ sạch nước thừa ở khay trái'
                           : 'Tiền xử lý: Đổ thức ăn thừa vào Ngăn Hữu cơ'
                         : awaitingManual
                         ? `Đang giữ vật thể: ${selectedItem.name}`
@@ -1552,7 +1565,9 @@ export function SmartBinSimulator() {
                   const isOpen =
                     !isScanning &&
                     !isJammed &&
-                    (activeCategory === bin.id || manualOpenLid === bin.id || isPreSortOrganicOpen);
+                    (activeCategory === bin.id ||
+                      manualOpenLid === bin.id ||
+                      isPreSortOrganicOpen);
                   const level = fillLevels[bin.id];
                   return (
                     <div
