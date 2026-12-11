@@ -75,12 +75,12 @@ export function ProductPage() {
                 <ArrowRight size={17} />
               </Link>
               <a
-                href={SITE_CONFIG.reportPdfUrl}
+                href={SITE_CONFIG.reportViewerUrl}
                 target="_blank"
                 rel="noreferrer"
                 className="btn-secondary"
               >
-                <span>Đọc Cuốn báo cáo cuối kỳ PDF</span>
+                <span>Đọc Cuốn báo cáo PDF</span>
               </a>
             </div>
           </div>
@@ -326,7 +326,7 @@ export function ProductPage() {
               <ExternalLink size={15} />
             </a>
             <a
-              href={SITE_CONFIG.reportPdfUrl}
+              href={SITE_CONFIG.reportViewerUrl}
               target="_blank"
               rel="noreferrer"
               className="btn-secondary"

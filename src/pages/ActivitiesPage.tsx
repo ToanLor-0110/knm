@@ -51,7 +51,7 @@ export function ActivitiesPage() {
 
             <div className="flex flex-wrap gap-3" data-load style={{ ['--d' as string]: '70ms' }}>
               <a
-                href={SITE_CONFIG.reportPdfUrl}
+                href={SITE_CONFIG.reportViewerUrl}
                 target="_blank"
                 rel="noreferrer"
                 className="btn-primary"

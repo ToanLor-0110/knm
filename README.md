@@ -5,11 +5,11 @@ Website giới thiệu **Nhóm 06** và sản phẩm **Thùng Rác AI Phân Lo�
 - **Giảng viên hướng dẫn:** Thầy Đặng Hoài Thương & Cô Lê Nguyễn Tường Nhi
 - **Thời gian thực hiện dự án:** 15/10/2026 – 03/12/2026 (50 ngày)
 - **Thành viên Nhóm 06:**
-  - **26127377 — Đỗ Thị Nam Phương** (Nhóm trưởng · Ý tưởng & Kịch bản)
-  - **26127493 — Vũ Minh Tuấn** (Kỹ thuật AI Thị giác & Website)
-  - **26127469 — Phan Gia Toàn** (Phần cứng, Dự phòng & Dựng Video)
-  - **26127217 — Đào Nguyễn Anh Khoa** (Phạm vi Ngăn chứa & Khảo sát)
-  - **26127038 — Hồ Gia Bảo** (Hệ thống Điểm thưởng QR & Nội dung)
+  - **26127377 — Đỗ Thị Nam Phương** (Nhóm trưởng · Mua thiết bị, Poster, Kịch bản & Phân vai)
+  - **26127493 — Vũ Minh Tuấn** (Website, Prototype, Poster & Thu âm)
+  - **26127469 — Phan Gia Toàn** (Website, Prototype, Poster & Dựng video)
+  - **26127217 — Đào Nguyễn Anh Khoa** (Prototype, Poster, Kịch bản phân cảnh & Thu âm)
+  - **26127038 — Hồ Gia Bảo** (Mua thiết bị, Prototype & Quay thực tế)
 
 ---
 

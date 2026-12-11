@@ -582,7 +582,7 @@ export function HomePage() {
               <ExternalLink size={15} />
             </a>
             <a
-              href={SITE_CONFIG.reportPdfUrl}
+              href={SITE_CONFIG.reportViewerUrl}
               target="_blank"
               rel="noreferrer"
               className="btn-secondary"

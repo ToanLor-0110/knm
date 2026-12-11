@@ -58,7 +58,7 @@ export function Footer() {
             </div>
             <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2.5 t-body">
               <a
-                href={SITE_CONFIG.reportPdfUrl}
+                href={SITE_CONFIG.reportViewerUrl}
                 target="_blank"
                 rel="noreferrer"
                 className="font-semibold text-[var(--accent-text)] hover:underline"

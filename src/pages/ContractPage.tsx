@@ -250,7 +250,7 @@ export function ContractPage() {
                   để kích hoạt nút mở trực tiếp.
                 </p>
                 <a
-                  href={SITE_CONFIG.reportPdfUrl}
+                  href={SITE_CONFIG.reportViewerUrl}
                   target="_blank"
                   rel="noreferrer"
                   className="btn-secondary self-start"

@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { HashRouter, Route, Routes } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext';
 import { Navbar } from './components/Navbar';
@@ -10,6 +11,9 @@ import { ProductPage } from './pages/ProductPage';
 import { ActivitiesPage } from './pages/ActivitiesPage';
 import { ContractPage } from './pages/ContractPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+
+// Tải riêng PDF.js khi người dùng mở cuốn báo cáo
+const ReportViewerPage = lazy(() => import('./pages/ReportViewerPage'));
 
 export function App() {
   return (
@@ -26,6 +30,14 @@ export function App() {
               <Route path="/san-pham" element={<ProductPage />} />
               <Route path="/hoat-dong" element={<ActivitiesPage />} />
               <Route path="/hop-dong" element={<ContractPage />} />
+              <Route
+                path="/bao-cao"
+                element={
+                  <Suspense fallback={<p className="page-wrap py-10">Đang mở cuốn báo cáo…</p>}>
+                    <ReportViewerPage />
+                  </Suspense>
+                }
+              />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </div>

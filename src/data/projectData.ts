@@ -131,6 +131,8 @@ export const SITE_CONFIG = {
     'Góc nhìn 45° mô hình cải tiến: nắp Tái chế mở rộng an toàn dưới cụm Camera AI, tách biệt khay nước thừa và trụ QR/NFC (Concept Render)',
   posterUrl: './assets/poster.jpg',
   reportPdfUrl: './docs/cuon-bao-cao-cuoi-ky.pdf',
+  /** Trang đọc báo cáo ngay trên web (không phụ thuộc cài đặt PDF của trình duyệt) */
+  reportViewerUrl: '#/bao-cao',
 };
 
 export const MODEL_GALLERY = [
@@ -262,7 +264,7 @@ export const TEAM_MEMBERS: TeamMember[] = [
     name: 'Đỗ Thị Nam Phương',
     shortName: 'Nam Phương',
     email: 'dtnphuong2639@clc.fitus.edu.vn',
-    roleTitle: 'Nhóm trưởng · Ý tưởng & Kịch bản',
+    roleTitle: 'Nhóm trưởng · Mua thiết bị, Poster, Kịch bản & Phân vai',
     isLeader: true,
     avatarUrl: './assets/members/nam-phuong.jpg',
     tileBg: '#147b43',
@@ -289,7 +291,7 @@ export const TEAM_MEMBERS: TeamMember[] = [
       {
         phase: 'Chế tạo & Sản xuất Video',
         period: '13/11 – 30/11',
-        tasks: 'Mua thiết bị mô hình, làm poster, viết kịch bản phân cảnh, chuẩn bị bối cảnh, phân vai và thu âm.',
+        tasks: 'Mua thiết bị mô hình, làm poster; viết kịch bản, chuẩn bị đạo cụ/bối cảnh, phân vai, quay thực tế và thu âm.',
       },
       {
         phase: 'Báo cáo & Slide cuối kỳ',
@@ -310,7 +312,7 @@ export const TEAM_MEMBERS: TeamMember[] = [
     name: 'Vũ Minh Tuấn',
     shortName: 'Minh Tuấn',
     email: 'vmtuan2622@clc.fitus.edu.vn',
-    roleTitle: 'Kỹ thuật AI Thị giác & Website',
+    roleTitle: 'Website, Prototype, Poster & Thu âm',
     avatarUrl: './assets/members/minh-tuan.jpg',
     tileBg: '#1368ba',
     tileInk: '#ffffff',
@@ -336,7 +338,7 @@ export const TEAM_MEMBERS: TeamMember[] = [
       {
         phase: 'Chế tạo & Sản xuất Video',
         period: '13/11 – 30/11',
-        tasks: 'Thiết kế website nhóm, lắp ráp prototype, tham gia làm poster, quay thực tế và thu âm thuyết minh.',
+        tasks: 'Thiết kế website, chế tạo prototype, làm poster; chốt kịch bản, quay thực tế và thu âm.',
       },
       {
         phase: 'Báo cáo & Slide cuối kỳ',
@@ -357,7 +359,7 @@ export const TEAM_MEMBERS: TeamMember[] = [
     name: 'Phan Gia Toàn',
     shortName: 'Gia Toàn',
     email: 'pgtoan2625@clc.fitus.edu.vn',
-    roleTitle: 'Phần cứng, Dự phòng & Dựng Video',
+    roleTitle: 'Website, Prototype, Poster & Dựng video',
     avatarUrl: './assets/members/gia-toan.jpg',
     tileBg: '#17232e',
     tileInk: '#ffffff',
@@ -383,7 +385,7 @@ export const TEAM_MEMBERS: TeamMember[] = [
       {
         phase: 'Chế tạo & Sản xuất Video',
         period: '13/11 – 30/11',
-        tasks: 'Thiết kế website, chế tạo prototype, làm poster, thu âm và trực tiếp dựng hoàn chỉnh video đồ án.',
+        tasks: 'Thiết kế website, chế tạo prototype, làm poster; chốt kịch bản, quay thực tế, thu âm và dựng video.',
       },
       {
         phase: 'Báo cáo & Slide cuối kỳ',
@@ -404,7 +406,7 @@ export const TEAM_MEMBERS: TeamMember[] = [
     name: 'Đào Nguyễn Anh Khoa',
     shortName: 'Anh Khoa',
     email: 'dnakhoa2607@clc.fitus.edu.vn',
-    roleTitle: 'Phạm vi Ngăn chứa & Khảo sát',
+    roleTitle: 'Prototype, Poster, Kịch bản phân cảnh & Thu âm',
     avatarUrl: './assets/members/anh-khoa.jpg',
     tileBg: '#1e6e58',
     tileInk: '#ffffff',
@@ -430,7 +432,7 @@ export const TEAM_MEMBERS: TeamMember[] = [
       {
         phase: 'Chế tạo & Sản xuất Video',
         period: '13/11 – 30/11',
-        tasks: 'Chế tạo prototype, thiết kế poster, viết kịch bản phân cảnh, quay thực tế và thu âm lời thoại.',
+        tasks: 'Chế tạo prototype, làm poster; viết kịch bản phân cảnh, quay thực tế và thu âm.',
       },
       {
         phase: 'Báo cáo & Slide cuối kỳ',
@@ -451,7 +453,7 @@ export const TEAM_MEMBERS: TeamMember[] = [
     name: 'Hồ Gia Bảo',
     shortName: 'Gia Bảo',
     email: 'hgbao2631@clc.fitus.edu.vn',
-    roleTitle: 'Hệ thống Điểm thưởng QR & Nội dung',
+    roleTitle: 'Mua thiết bị, Prototype & Quay thực tế',
     avatarUrl: './assets/members/gia-bao.jpg',
     tileBg: '#394450',
     tileInk: '#ffffff',
@@ -477,7 +479,7 @@ export const TEAM_MEMBERS: TeamMember[] = [
       {
         phase: 'Chế tạo & Sản xuất Video',
         period: '13/11 – 30/11',
-        tasks: 'Mua thiết bị mô hình, chế tạo prototype, chốt kịch bản quay và tham gia quay thực tế.',
+        tasks: 'Mua thiết bị mô hình, chế tạo prototype; chốt kịch bản và quay thực tế.',
       },
       {
         phase: 'Báo cáo & Slide cuối kỳ',
