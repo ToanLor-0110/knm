@@ -1,8 +1,8 @@
 # Nhóm 06 (ba sáu sáu bảy · 3667) — Thùng Rác AI Phân Loại Thông Minh
 
-Website giới thiệu **Nhóm 06** và sản phẩm **Thùng Rác AI Phân Loại Thông Minh** cho đồ án cuối kỳ môn **Kỹ năng mềm (HK1-2627)** — Lớp **26C01**, Khoa Công nghệ Thông tin (`fit@hcmus`), Trường Đại học Khoa học tự nhiên, ĐHQG-HCM.
+Website giới thiệu **Nhóm 06** và sản phẩm **Thùng Rác AI Phân Loại Thông Minh** cho đồ án cuối kỳ môn **Kỹ năng mềm (HK1-2627)** — Lớp **26C01**, Khoa Công nghệ Thông tin (`fit@hcmus`), Trường Đại học Khoa học tự nhiên, Đại học Quốc gia Thành phố Hồ Chí Minh.
 
-- **Giảng viên hướng dẫn:** Cô Đặng Hoài Thương
+- **Giảng viên hướng dẫn:** Thầy Đặng Hoài Thương & Cô Lê Nguyễn Tường Nhi
 - **Thời gian thực hiện dự án:** 15/10/2026 – 03/12/2026 (50 ngày)
 - **Thành viên Nhóm 06:**
   - **26127377 — Đỗ Thị Nam Phương** (Nhóm trưởng · Ý tưởng & Kịch bản)

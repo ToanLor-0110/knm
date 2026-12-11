@@ -13,7 +13,7 @@ export function Footer() {
               Đồ án môn {SITE_CONFIG.course} ({SITE_CONFIG.semester}) về mô hình Thùng Rác AI 3 ngăn kèm điểm thưởng QR.
             </p>
             <p className="t-body text-[var(--body)] mt-6">
-              {SITE_CONFIG.university} · {SITE_CONFIG.faculty} · GVHD {SITE_CONFIG.instructor}
+              {SITE_CONFIG.university} · {SITE_CONFIG.faculty} · GVHD: {SITE_CONFIG.instructor}
             </p>
           </div>
 
