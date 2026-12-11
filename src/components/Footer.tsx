@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
-import { SITE_CONFIG } from '../data/projectData';
+import { ArrowRight, ExternalLink } from 'lucide-react';
+import { SITE_CONFIG, WASTE_SAMPLES } from '../data/projectData';
 
 export function Footer() {
   return (
@@ -56,7 +56,7 @@ export function Footer() {
               </p>
               <p className="t-body text-[var(--muted)]">{SITE_CONFIG.location}</p>
             </div>
-            <div className="mt-6 flex flex-wrap gap-4 t-body">
+            <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2.5 t-body">
               <a
                 href={SITE_CONFIG.reportPdfUrl}
                 target="_blank"
@@ -64,6 +64,15 @@ export function Footer() {
                 className="font-semibold text-[var(--accent-text)] hover:underline"
               >
                 Mở Cuốn báo cáo PDF
+              </a>
+              <a
+                href={SITE_CONFIG.sharedDriveUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="font-semibold text-[var(--ink)] hover:underline inline-flex items-center gap-1"
+              >
+                <span>Google Drive đồ án</span>
+                <ExternalLink size={14} aria-hidden="true" />
               </a>
               <Link
                 to="/hoat-dong"
@@ -106,7 +115,7 @@ export function Footer() {
               to="/san-pham#mo-phong"
               className="flex items-center justify-between mt-6 text-[var(--accent-ink)] no-underline hover:underline group"
             >
-              <span className="t-body font-semibold">Thử 8 mẫu rác thực tế</span>
+              <span className="t-body font-semibold">Thử {WASTE_SAMPLES.length} mẫu rác thực tế</span>
               <ArrowRight
                 size={24}
                 strokeWidth={2.2}

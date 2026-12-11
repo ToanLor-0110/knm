@@ -227,14 +227,9 @@ export function ContractPage() {
             data-dark-surface
             className="lg:col-span-5 bg-[var(--bin-recycle)] text-[var(--bin-recycle-ink)] p-6 sm:p-8 flex flex-col justify-between gap-6"
           >
-            <div>
-              <div className="flex items-center gap-2.5">
-                <FolderKanban size={24} />
-                <h2 className="text-[1.75rem] font-bold">Thư mục chia sẻ tài nguyên</h2>
-              </div>
-              <p className="t-body mt-4 opacity-95">
-                Theo mục 3.5 yêu cầu đồ án, toàn bộ tài liệu nhóm (Biên bản họp, Mindmap, Poster, Video, Cuốn báo cáo) được lưu tập trung và cấp quyền xem cho giảng viên hướng dẫn.
-              </p>
+            <div className="flex items-center gap-2.5">
+              <FolderKanban size={24} />
+              <h2 className="text-[1.75rem] font-bold">Thư mục chia sẻ tài nguyên</h2>
             </div>
 
             {SITE_CONFIG.signedContractDriveUrl ? (

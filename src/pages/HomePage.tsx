@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, ExternalLink, FileText, FolderKanban } from 'lucide-react';
 import {
   BIN_COMPARTMENTS,
   EVIDENCE_GALLERY,
@@ -552,6 +552,43 @@ export function HomePage() {
               </Link>
             </figcaption>
           </figure>
+        </div>
+
+        {/* Report & Shared Google Drive Deliverables Strip */}
+        <div className="mt-4 bg-[var(--paper)] border border-[var(--ui-border)] p-6 md:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="max-w-[64ch]">
+            <div className="inline-flex items-center gap-2 text-[var(--accent-text)] t-small font-semibold">
+              <FolderKanban size={17} aria-hidden="true" />
+              <span>Hồ sơ nộp đồ án &amp; Kho lưu trữ trực tuyến</span>
+            </div>
+            <h3 className="t-lead font-bold text-[var(--ink)] mt-1">
+              Cuốn báo cáo cuối kỳ &amp; Thư mục Google Drive cho Giảng viên
+            </h3>
+            <p className="t-body text-[var(--body)] mt-2">
+              Giảng viên có thể xem trực tiếp toàn bộ sản phẩm đồ án (Cuốn báo cáo cuối kỳ, Poster, Video, 6 Biên bản họp tuần, Biểu đồ Gantt và ảnh minh chứng) trong thư mục Google Drive dùng chung của Nhóm 06.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2.5 shrink-0">
+            <a
+              href={SITE_CONFIG.sharedDriveUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="btn-primary"
+            >
+              <FolderKanban size={17} />
+              <span>Mở Google Drive đồ án</span>
+              <ExternalLink size={15} />
+            </a>
+            <a
+              href={SITE_CONFIG.reportPdfUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="btn-secondary"
+            >
+              <FileText size={17} />
+              <span>Mở Cuốn báo cáo PDF</span>
+            </a>
+          </div>
         </div>
       </section>
     </main>

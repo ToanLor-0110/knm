@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ExternalLink, PlaySquare } from 'lucide-react';
+import { ArrowRight, Download, ExternalLink, FileText, FolderKanban, PlaySquare } from 'lucide-react';
 import {
   BIN_COMPARTMENTS,
   MODEL_GALLERY,
@@ -80,7 +80,7 @@ export function ProductPage() {
                 rel="noreferrer"
                 className="btn-secondary"
               >
-                <span>Đọc Cuốn báo cáo PDF</span>
+                <span>Đọc Cuốn báo cáo cuối kỳ PDF</span>
               </a>
             </div>
           </div>
@@ -294,6 +294,54 @@ export function ProductPage() {
                 ))}
               </ul>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Shared Google Drive Deliverables & Final Report Section */}
+      <section id="kho-tai-lieu" className="page-wrap pb-16 md:pb-24" data-reveal>
+        <div className="bg-[var(--paper)] border border-[var(--ui-border)] p-6 sm:p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div className="lg:col-span-7 flex flex-col gap-3">
+            <div className="inline-flex items-center gap-2 text-[var(--accent-text)] t-small font-semibold">
+              <FolderKanban size={18} aria-hidden="true" />
+              <span>Thư mục Google Drive dành cho Giảng viên</span>
+            </div>
+            <h2 className="t-head text-[var(--ink)]">
+              Kho sản phẩm đồ án &amp; Cuốn báo cáo cuối kỳ
+            </h2>
+            <p className="t-body text-[var(--body)]">
+              Toàn bộ sản phẩm đồ án của Nhóm 06 — gồm Cuốn báo cáo cuối kỳ, Poster, Video giới thiệu sản phẩm, 6 Biên bản họp nhóm &amp; ảnh minh chứng, Biểu đồ Gantt và Tài liệu tham khảo — đều được lưu trữ tập trung trên Google Drive để giảng viên mở xem trực tiếp.
+            </p>
+          </div>
+
+          <div className="lg:col-span-5 flex flex-wrap lg:justify-end gap-2.5">
+            <a
+              href={SITE_CONFIG.sharedDriveUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="btn-primary"
+            >
+              <FolderKanban size={17} />
+              <span>Mở Google Drive đồ án</span>
+              <ExternalLink size={15} />
+            </a>
+            <a
+              href={SITE_CONFIG.reportPdfUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="btn-secondary"
+            >
+              <FileText size={17} />
+              <span>Mở Cuốn báo cáo PDF</span>
+            </a>
+            <a
+              href={SITE_CONFIG.reportPdfUrl}
+              download="Cuốn báo cáo cuối kỳ – Nhóm 06 – Thùng rác AI.pdf"
+              className="btn-surface"
+            >
+              <Download size={16} />
+              <span>Tải PDF báo cáo</span>
+            </a>
           </div>
         </div>
       </section>

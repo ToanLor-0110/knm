@@ -93,7 +93,7 @@ export interface WasteSampleItem {
 }
 
 export const SITE_CONFIG = {
-  university: 'Trường Đại học Khoa học Tự nhiên, ĐHQG-HCM',
+  university: 'Trường Đại học Khoa học tự nhiên, ĐHQG-HCM',
   faculty: 'Khoa Công nghệ Thông tin (fit@hcmus)',
   course: 'Kỹ năng mềm',
   classCode: '26C01',
@@ -109,12 +109,16 @@ export const SITE_CONFIG = {
   /**
    * Các slot đường dẫn thật dễ cập nhật trước/sau khi nộp:
    * - youtubeEmbedUrl: Dán link YouTube (watch?v=..., youtu.be/... hoặc embed/...)
+   * - sharedDriveUrl: Link Google Drive tổng hợp sản phẩm đồ án cho giảng viên xem
    * - signedContractDriveUrl: Link Google Drive thư mục nhóm & hợp đồng đã ký
    * - signedContractImageUrl: Đường dẫn ảnh scan hợp đồng (VD: './images/hop-dong-ky.jpg')
    * - productPhotoUrl / usagePhotoUrl: Thay bằng './images/...' và đặt flag Concept thành false khi có ảnh thật
    */
   youtubeEmbedUrl: '',
-  signedContractDriveUrl: '',
+  sharedDriveUrl:
+    'https://drive.google.com/drive/folders/1CUD2_tnFFZEo4Lze7_GCZodmIt79q5GX?usp=sharing',
+  signedContractDriveUrl:
+    'https://drive.google.com/drive/folders/1CUD2_tnFFZEo4Lze7_GCZodmIt79q5GX?usp=sharing',
   signedContractImageUrl: '',
   logoUrl: './assets/logo.png',
   productPhotoUrl: './images/model-01-front.jpg',
@@ -126,7 +130,7 @@ export const SITE_CONFIG = {
   usagePhotoCaption:
     'Góc nhìn 45° mô hình cải tiến: nắp Tái chế mở rộng an toàn dưới cụm Camera AI, tách biệt khay nước thừa và trụ QR/NFC (Concept Render)',
   posterUrl: './assets/poster.jpg',
-  reportPdfUrl: './docs/cuon-bao-cao-y-tuong.pdf',
+  reportPdfUrl: './docs/cuon-bao-cao-cuoi-ky.pdf',
 };
 
 export const MODEL_GALLERY = [
@@ -633,7 +637,7 @@ export const MEETING_MINUTES: MeetingMinute[] = [
     label: 'Biên bản họp lần 4',
     date: '13/11/2026',
     timeRange: '11h00 – 14h30',
-    location: 'Khu tự học Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM',
+    location: 'Khu tự học Trường ĐH Khoa học tự nhiên, ĐHQG-HCM',
     goals: [
       'Đánh giá kết quả hoàn thiện các đầu việc cải tiến ý tưởng Thùng Rác AI và báo cáo tiến độ (01/11 – 12/11).',
       'Phân công chi tiết giai đoạn chế tạo sản phẩm prototype, thiết kế poster, lập trình website và sản xuất video (13/11 – 30/11).',
@@ -657,7 +661,7 @@ export const MEETING_MINUTES: MeetingMinute[] = [
     label: 'Biên bản họp lần 5',
     date: '30/11/2026',
     timeRange: '13h00 – 15h30',
-    location: 'Khu tự học Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM',
+    location: 'Khu tự học Trường ĐH Khoa học tự nhiên, ĐHQG-HCM',
     goals: [
       'Nghiệm thu và đánh giá kết quả hoàn thành sản phẩm prototype, poster, website và video quảng bá (13/11 – 30/11).',
       'Phân công đầy đủ các hạng mục thiết kế bộ slide thuyết trình tổng kết cuối kỳ cho 5 thành viên (01/12 – 02/12).',
@@ -680,7 +684,7 @@ export const MEETING_MINUTES: MeetingMinute[] = [
     label: 'Biên bản họp lần 6',
     date: '03/12/2026',
     timeRange: '13h00 – 14h30',
-    location: 'Khu tự học Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM',
+    location: 'Khu tự học Trường ĐH Khoa học tự nhiên, ĐHQG-HCM',
     goals: [
       'Nghiệm thu và đánh giá chất lượng hoàn thiện bộ Slide báo cáo cuối kỳ (01/12 – 02/12) cùng Cuốn báo cáo tổng kết.',
       'Họp đánh giá mức độ đóng góp cuối kỳ của từng thành viên và rà soát toàn bộ hồ sơ nộp môn Kỹ năng mềm.',

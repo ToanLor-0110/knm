@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Download, ExternalLink, FileText } from 'lucide-react';
+import { Download, ExternalLink, FileText, FolderKanban } from 'lucide-react';
 import {
   EVIDENCE_GALLERY,
   MEETING_MINUTES,
@@ -57,9 +57,19 @@ export function ActivitiesPage() {
                 className="btn-primary"
               >
                 <FileText size={17} />
-                <span>Mở Cuốn báo cáo ý tưởng PDF</span>
+                <span>Mở Cuốn báo cáo cuối kỳ PDF</span>
               </a>
-              <Link to="/hoat-dong#bien-ban" className="btn-secondary">
+              <a
+                href={SITE_CONFIG.sharedDriveUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="btn-secondary"
+              >
+                <FolderKanban size={17} />
+                <span>Google Drive đồ án</span>
+                <ExternalLink size={15} />
+              </a>
+              <Link to="/hoat-dong#bien-ban" className="btn-surface">
                 <span>Xem {MEETING_MINUTES.length} biên bản họp</span>
               </Link>
             </div>
