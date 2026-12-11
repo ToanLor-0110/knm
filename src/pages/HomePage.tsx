@@ -409,7 +409,9 @@ export function HomePage() {
               >
                 <div
                   data-portrait-tile
-                  className="aspect-[4/5] w-full overflow-clip flex flex-col justify-between p-6 transition-transform duration-300 group-hover:-translate-y-1"
+                  className={`aspect-[4/5] w-full overflow-clip flex flex-col justify-between transition-transform duration-300 group-hover:-translate-y-1 ${
+                    member.avatarUrl ? 'p-0' : 'p-6'
+                  }`}
                   style={{
                     backgroundColor: member.tileBg,
                     color: member.tileInk,
